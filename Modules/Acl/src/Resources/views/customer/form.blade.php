@@ -31,7 +31,7 @@
     <!-- Password Field -->
     <div class="mb-4">
         <label class="custom-label">Password @if(!isset($customer)) <span class="text-red-500">*</span> @endif</label>
-        <input type="password" name="password" id="password"
+        <input type="password" name="password" minlength="{{ \App\Rules\StrongPassword::MIN_LENGTH }}" maxlength="{{ \App\Rules\StrongPassword::MAX_LENGTH }}" pattern="{{ \App\Rules\StrongPassword::HTML_PATTERN }}" title="{{ \App\Rules\StrongPassword::DESCRIPTION }}" id="password"
             class="input-field @error('password') border-red-500 @enderror"
             placeholder="@isset($customer) Leave blank to keep current password @else Enter password @endisset">
         <div class="error-message text-red-500 text-sm mt-1" id="password-error">
@@ -45,7 +45,7 @@
     <!-- Phone Field -->
     <div class="mb-4">
         <label class="custom-label">Phone</label>
-        <input type="text" name="phone" id="phone"
+        <input type="text" name="phone" id="phone" pattern="{{ \Modules\Core\Rules\PhoneNumber::HTML_PATTERN }}" title="Enter a phone number with exactly 10 digits."
             value="{{ $customer->phone ?? old('phone') }}"
             class="input-field @error('phone') border-red-500 @enderror"
             placeholder="Enter phone number">

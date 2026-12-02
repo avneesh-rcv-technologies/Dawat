@@ -3,15 +3,13 @@
 @section('title', 'Twillo Configuration')
 
 @section('breadcrumbs')
-@php
-$title = 'Twilio Configuration';
-$breadcrumbs = [
-['label' => 'Dashboard', 'url' => route('dashboard.index')],
-['label' => $title],
-];
-@endphp
-
-<x-breadcrumbs :breadcrumbs="$breadcrumbs" :name="$title" />
+    @php
+        $breadcrumbs = [
+            ['label' => 'Dashboard', 'url' => route('dashboard.index')],
+            ['label' => 'Twilio Configuration'],
+        ];
+    @endphp
+    <x-breadcrumbs :breadcrumbs="$breadcrumbs" name="Twilio Configuration" />
 @endsection
 
 @section('content')

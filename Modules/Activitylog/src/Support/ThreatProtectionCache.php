@@ -10,7 +10,7 @@ use Throwable;
 
 class ThreatProtectionCache
 {
-    public const BLOCKED_IPS_KEY = 'blocked_ips:active';
+    public const BLOCKED_IPS_KEY = 'blocked_ips:active:v2';
 
     public const ALLOWED_ADMIN_IPS_KEY = 'allowed_admin_ips:active';
 
@@ -23,7 +23,14 @@ class ThreatProtectionCache
                 return false;
             }
 
-            return in_array($ipAddress, self::blockedIpAddresses(), true);
+            $blocks = self::blockedIpAddresses();
+
+            if (! array_key_exists($ipAddress, $blocks)) {
+                return false;
+            }
+
+            // The list can outlive a short block. Check expiry on every request.
+            return $blocks[$ipAddress] === null || $blocks[$ipAddress] > now()->getTimestamp();
         } catch (Throwable $e) {
             Log::warning('Failed to resolve blocked IP cache', [
                 'error' => $e->getMessage(),
@@ -83,7 +90,7 @@ class ThreatProtectionCache
     }
 
     /**
-     * @return array<int, string>
+     * @return array<string, int|null> IP address => expiry timestamp (null means permanent).
      */
     protected static function blockedIpAddresses(): array
     {
@@ -91,7 +98,10 @@ class ThreatProtectionCache
             return AppCache::remember(self::profile(), self::BLOCKED_IPS_KEY, function (): array {
                 return BlockedIp::query()
                     ->active()
-                    ->pluck('ip_address')
+                    ->get(['ip_address', 'expires_at'])
+                    ->mapWithKeys(static fn (BlockedIp $block): array => [
+                        $block->ip_address => $block->expires_at?->getTimestamp(),
+                    ])
                     ->all();
             }, self::TTL_SECONDS);
         } catch (Throwable $e) {

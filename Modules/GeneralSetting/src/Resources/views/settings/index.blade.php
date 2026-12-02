@@ -3,16 +3,14 @@
 @section('title', 'Settings | Configuration')
 
 @section('breadcrumbs')
-@php
-$title = 'Configuration';
-$breadcrumbs = [
-['label' => 'Dashboard', 'url' => route('dashboard.index')],
-['label' => 'System Settings', 'url' => route('settings.index')],
-['label' => $title],
-];
-@endphp
-
-<x-breadcrumbs :breadcrumbs="$breadcrumbs" :name="$title" />
+    @php
+        $breadcrumbs = [
+            ['label' => 'Dashboard', 'url' => route('dashboard.index')],
+            ['label' => 'System Settings', 'url' => route('settings.index')],
+            ['label' => 'Configuration'],
+        ];
+    @endphp
+    <x-breadcrumbs :breadcrumbs="$breadcrumbs" name="Configuration" />
 @endsection
 
 @push('styles')
@@ -61,6 +59,7 @@ $breadcrumbs = [
     }
     .configuration-settings .settings-tab-nav .tab-btn[data-tab="general"]::before { content: 'settings'; }
     .configuration-settings .settings-tab-nav .tab-btn[data-tab="company"]::before { content: 'store'; }
+    .configuration-settings .settings-tab-nav .tab-btn[data-tab="social"]::before { content: 'share'; }
     .configuration-settings .settings-tab-nav .tab-btn[data-tab="mail"]::before { content: 'mail'; }
     .configuration-settings .settings-tab-nav .tab-btn[data-tab="captcha"]::before { content: 'verified_user'; }
     .configuration-settings .settings-tab-nav .tab-btn:hover { background: #FFF4EE; color: var(--config-tab-ink); }
@@ -100,6 +99,8 @@ $breadcrumbs = [
                 aria-current="page">General</button>
             <button data-tab="company"
                 class="tab-btn inline-flex items-center px-4 py-3 border-b-2 -mb-px border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 focus:outline-none">Company</button>
+            <button type="button" data-tab="social"
+                class="tab-btn inline-flex items-center px-4 py-3 border-b-2 -mb-px border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 focus:outline-none">Social</button>
             @hook('generalsetting:tabs.post')
             <button type="button" data-tab="captcha"
                 class="tab-btn inline-flex items-center px-4 py-3 border-b-2 -mb-px border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 focus:outline-none">CAPTCHA</button>
@@ -252,10 +253,28 @@ $breadcrumbs = [
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-6 border-t border-gray-200">
                         <div class="md:col-span-1">
+                            <label for="company_support_email" class="custom-label">Support Email</label>
+                            <p id="company_support_email_help" class="mt-1 text-sm text-gray-500">Contact address shown in notification email footers. Leave blank to hide the support contact.</p>
+                        </div>
+                        <div class="md:col-span-2">
+                            @php
+                                $previousSettings = old('settings', []);
+                                $supportEmail = is_array($previousSettings) && array_key_exists('general.company.support_email', $previousSettings)
+                                    ? $previousSettings['general.company.support_email']
+                                    : \Modules\EmailNotification\Support\SupportContact::email();
+                            @endphp
+                            <input type="email" id="company_support_email" name="settings[general.company.support_email]"
+                                value="{{ $supportEmail }}" maxlength="254" autocomplete="email"
+                                aria-describedby="company_support_email_help" class="input-field w-full">
+                            @error('settings.general.company.support_email')<p class="error-message">{{ $message }}</p>@enderror
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-6 border-t border-gray-200">
+                        <div class="md:col-span-1">
                             <label for="company_phone" class="custom-label">Company Phone Number</label>
                         </div>
                         <div class="md:col-span-2">
-                            <input type="tel" id="company_phone" name="settings[general.company.phone]"
+                            <input type="tel" id="company_phone" name="settings[general.company.phone]" pattern="{{ \Modules\Core\Rules\PhoneNumber::HTML_PATTERN }}" title="Enter a phone number with exactly 10 digits."
                                 value="{{ old('general.company.phone', fn_get_setting('general.company.phone')) }}"
                                 maxlength="32" autocomplete="tel" class="input-field w-full">
                         </div>
@@ -331,6 +350,7 @@ $breadcrumbs = [
                 </div>
             </section>
 
+            @include('generalsetting::settings.partials.social')
             @hook('generalsetting:tab_content.post')
 
             <div class="flex justify-end border-t border-gray-200 pt-6">
@@ -372,10 +392,13 @@ $breadcrumbs = [
             }));
 
             // default to first tab
-            if (buttons.length) activate(buttons[0].dataset.tab);
+            const requestedTab = new URLSearchParams(window.location.search).get('tab');
+            const hasSocialErrors = {!! json_encode(collect($errors->keys())->contains(fn ($key) => str_starts_with($key, 'settings.general.social_links'))) !!};
+            if (buttons.length) activate(hasSocialErrors ? 'social' : (Array.from(buttons).some(b => b.dataset.tab === requestedTab) ? requestedTab : buttons[0].dataset.tab));
         })();
     });
 </script>
+<script src="{{ asset('js/settings-social.js') . '?v=' . filemtime(public_path('js/settings-social.js')) }}" defer></script>
 @endsection
 
 @endsection

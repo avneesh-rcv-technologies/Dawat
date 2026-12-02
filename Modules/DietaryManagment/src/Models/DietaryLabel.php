@@ -2,6 +2,7 @@
 
 namespace Modules\DietaryManagment\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Schema;
@@ -20,7 +21,10 @@ class DietaryLabel extends Model
         'is_active', 'is_certification_required', 'display_order',
     ];
 
-    protected $casts = ['is_active' => 'boolean', 'is_certification_required' => 'boolean', 'display_order' => 'integer'];
+    protected $casts = [
+        'description' => DecodedText::class,
+        'name' => DecodedText::class,
+        'is_active' => 'boolean', 'is_certification_required' => 'boolean', 'display_order' => 'integer'];
 
     protected static function booted(): void
     {

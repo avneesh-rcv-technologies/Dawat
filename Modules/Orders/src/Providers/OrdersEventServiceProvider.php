@@ -43,6 +43,7 @@ class OrdersEventServiceProvider extends ServiceProvider
 
         // Register model observers
         Transaction::observe(TransactionObserver::class);
+        Order::observe(\Modules\Orders\Observers\OrderStatusHistoryObserver::class);
         Order::observe(OrderObserver::class);
     }
 }

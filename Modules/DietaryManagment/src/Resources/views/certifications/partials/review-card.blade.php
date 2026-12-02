@@ -3,6 +3,14 @@
         <h4 class="font-semibold text-gray-900">{{ $certificate->certificationType?->name ?? 'Certificate' }}</h4>
         @include('dietarymanagment::certifications.partials.status', ['status' => $certificate->status])
     </div>
+    @if(($returnToOnboarding ?? false) && filled($certificate->file_path))
+        <a class="certificate-document-link"
+           href="{{ route('restaurant.onboarding.certificates.document', ['id' => $certificate->id, 'preview' => 1]) }}"
+           target="_blank" rel="noopener noreferrer"
+           aria-label="View {{ $certificate->certificationType?->name ?? 'certificate' }} document (opens in a new tab)">
+            View document <span aria-hidden="true">↗</span>
+        </a>
+    @endif
     @if($certificate->status !== 'approved' && $certificate->admin_notes)<p class="mt-4 whitespace-pre-wrap rounded-lg bg-gray-50 p-3 text-sm">{{ $certificate->admin_notes }}</p>@endif
     @if(in_array($certificate->status, ['submitted', 'under_review'], true) && \Modules\DietaryManagment\Services\OnboardingCertificateService::canReview(auth('admin')->user()))
         <form method="POST" action="{{ route('admin.dietarymanagment.certifications.review', $certificate->id) }}" class="mt-5 space-y-4">

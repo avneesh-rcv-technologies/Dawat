@@ -30,7 +30,7 @@ class RegisterMenuItems
             'icon' => 'star',
             'permission' => 'ratings.workflow.manage',
             'visibility' => [self::class, 'visibleInSidebar'],
-            'position' => 98,
+            'position' => 110,
             'route' => 'ratings.workflow.admin.index'
         ]);
     }

@@ -63,7 +63,7 @@ class RestaurantFoodItemV2Service
 
     public function create(Restaurant $restaurant, Request $request): FoodItem
     {
-        return DB::transaction(function () use ($restaurant, $request) {
+        return app(\Modules\FoodManagements\Services\FoodItemHistoryService::class)->track(null, $request, function () use ($restaurant, $request) {
             $this->lockRestaurant($restaurant);
             $data = $this->validate($restaurant, $request, $request->all());
             $data['restaurant_id'] = $restaurant->id;
@@ -126,10 +126,11 @@ class RestaurantFoodItemV2Service
             if (in_array(true, array_map(fn ($value) => (bool) $value, $data), true)) {
                 $this->eligibility->assertAllowed($restaurant->id, $item->dietary_label_ids ?? []);
             }
-            $item->update($data);
-            $this->forgetAfterCommit($id);
-
-            return $this->find($restaurant, $id);
+            return app(\Modules\FoodManagements\Services\FoodItemHistoryService::class)->track($id, request(), function () use ($restaurant, $id, $item, $data) {
+                $item->update($data);
+                $this->forgetAfterCommit($id);
+                return $this->find($restaurant, $id);
+            });
         });
     }
 
@@ -217,28 +218,30 @@ class RestaurantFoodItemV2Service
 
     private function saveUpdate(Restaurant $restaurant, FoodItem $item, Request $request, array $changes): FoodItem
     {
-        $current = $item->only(['name', 'description', 'tax_percentage', 'dietary_label_ids', 'is_active', 'is_available']);
-        $current['category_id'] = $item->categories->first()?->id;
-        $current['serving_options'] = $this->optionRows($item);
-        $data = $this->validate($restaurant, $request, array_replace($current, $changes), $item);
-        if (! empty($data['remove_image_ids'])) {
-            $links = FileLink::with('file')->where('object_type', 'food_image')->where('object_id', $item->id)
-                ->whereIn('id', $data['remove_image_ids'])->lockForUpdate()->get();
-            if ($links->count() !== count($data['remove_image_ids'])) {
-                throw ValidationException::withMessages(['remove_image_ids' => 'One or more images are no longer available for this food item.']);
+        return app(\Modules\FoodManagements\Services\FoodItemHistoryService::class)->track($item->id, $request, function () use ($restaurant, $item, $request, $changes) {
+            $current = $item->only(['name', 'description', 'tax_percentage', 'dietary_label_ids', 'is_active', 'is_available']);
+            $current['category_id'] = $item->categories->first()?->id;
+            $current['serving_options'] = $this->optionRows($item);
+            $data = $this->validate($restaurant, $request, array_replace($current, $changes), $item);
+            if (! empty($data['remove_image_ids'])) {
+                $links = FileLink::with('file')->where('object_type', 'food_image')->where('object_id', $item->id)
+                    ->whereIn('id', $data['remove_image_ids'])->lockForUpdate()->get();
+                if ($links->count() !== count($data['remove_image_ids'])) {
+                    throw ValidationException::withMessages(['remove_image_ids' => 'One or more images are no longer available for this food item.']);
+                }
+                foreach ($links as $link) {
+                    app(FileService::class)->deleteFileLinkAfterCommit($link);
+                }
             }
-            foreach ($links as $link) {
-                app(FileService::class)->deleteFileLinkAfterCommit($link);
+            $data['restaurant_id'] = $restaurant->id;
+            $this->items->update($item->id, $this->saveRequest($request, $data), $data);
+            if (array_key_exists('features', $data)) {
+                app(RestaurantFoodItemFeatureService::class)->save($item, $data['features']);
             }
-        }
-        $data['restaurant_id'] = $restaurant->id;
-        $this->items->update($item->id, $this->saveRequest($request, $data), $data);
-        if (array_key_exists('features', $data)) {
-            app(RestaurantFoodItemFeatureService::class)->save($item, $data['features']);
-        }
-        $this->forgetAfterCommit($item->id);
+            $this->forgetAfterCommit($item->id);
 
-        return $this->find($restaurant, $item->id);
+            return $this->find($restaurant, $item->id);
+        });
     }
 
     private function optionRows(FoodItem $item): array

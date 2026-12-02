@@ -2,7 +2,7 @@
 
 namespace Modules\FoodManagements\Models;
 
-use Illuminate\Database\Eloquent\Casts\Attribute;
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Modules\Restaurant\Models\Restaurant;
@@ -25,6 +25,8 @@ class FoodCategory extends Model
     ];
 
     protected $casts = [
+        'description' => DecodedText::class,
+        'name' => DecodedText::class,
         'status' => 'boolean',
     ];
 
@@ -149,18 +151,4 @@ class FoodCategory extends Model
             ? asset('storage/' . $this->image)
             : null;
     }
-    protected function name(): Attribute
-    {
-        return Attribute::make(
-            get: fn($value) => decode_html_entities($value)
-        );
-    }
-
-    protected function description(): Attribute
-    {
-        return Attribute::make(
-            get: fn($value) => decode_html_entities($value)
-        );
-    }
-
 }

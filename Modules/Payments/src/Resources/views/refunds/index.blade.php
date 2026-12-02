@@ -3,10 +3,13 @@
 @section('title', 'Refund requests')
 
 @section('breadcrumbs')
-    <x-breadcrumbs :breadcrumbs="[
-        ['label' => 'Dashboard', 'url' => route('dashboard.index')],
-        ['label' => 'Refund requests', 'url' => null],
-    ]" name="Refund requests" />
+    @php
+        $breadcrumbs = [
+            ['label' => 'Dashboard', 'url' => route('dashboard.index')],
+            ['label' => 'Refund requests'],
+        ];
+    @endphp
+    <x-breadcrumbs :breadcrumbs="$breadcrumbs" name="Refund requests" />
 @endsection
 
 @section('content')

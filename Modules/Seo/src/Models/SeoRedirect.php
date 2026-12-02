@@ -2,6 +2,8 @@
 
 namespace Modules\Seo\Models;
 
+use Modules\Core\Casts\DecodedText;
+
 use Illuminate\Database\Eloquent\Model;
 
 class SeoRedirect extends Model
@@ -21,6 +23,7 @@ class SeoRedirect extends Model
     ];
 
     protected $casts = [
+        'notes' => DecodedText::class,
         'is_active' => 'boolean',
         'preserve_query' => 'boolean',
         'hits' => 'integer',

@@ -1,6 +1,6 @@
 {
   "Modules/Backend/src/Resources/assets/css/app.css": {
-    "file": "assets/app-DNpbTk_T.css",
+    "file": "assets/app-DDBQ9uB7.css",
     "src": "Modules/Backend/src/Resources/assets/css/app.css",
     "isEntry": true,
     "names": [
@@ -16,7 +16,7 @@
     ]
   },
   "Modules/Backend/src/Resources/assets/js/app.js": {
-    "file": "assets/app-DQ6L5fs-.js",
+    "file": "assets/app-Cndb5_e4.js",
     "name": "app",
     "src": "Modules/Backend/src/Resources/assets/js/app.js",
     "isEntry": true,
@@ -43,7 +43,7 @@
     "name": "index"
   },
   "resources/css/app.css": {
-    "file": "assets/app-B4GpAbM7.css",
+    "file": "assets/app-Bh9c7y0u.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "names": [

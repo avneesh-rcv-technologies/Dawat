@@ -59,12 +59,23 @@
                         Where Every Celebration Becomes a
                     </p>
 
+                    @php
+                        $heroLogoSetting = fn_get_image('company_logo', 0)['url'] ?? null;
+                        $heroCompanyLogo = is_string($heroLogoSetting) && trim($heroLogoSetting) !== ''
+                            ? asset(trim($heroLogoSetting)) : null;
+                        $heroCompanyName = fn_get_setting('general.company.name') ?: 'Dawat';
+                    @endphp
                     <h1 class="select-none leading-none lg:-translate-x-[9.35%] w-[74vw] max-w-[286px] lg:w-[42.36vw] lg:max-w-[610px] mt-[-12px] lg:mt-[-40px]">
                         <img
-                            {!! \Modules\Website\Support\WebsiteImages::attributes('website/images/dawat-wordmark.png', '(min-width: 1024px) 610px, 286px', 640) !!}
-                            alt="Dawat"
+                            @if($heroCompanyLogo)
+                                src="{{ $heroCompanyLogo }}"
+                            @else
+                                {!! \Modules\Website\Support\WebsiteImages::attributes('website/images/dawat-wordmark.png', '(min-width: 1024px) 610px, 286px', 640) !!}
+                            @endif
+                            alt="{{ $heroCompanyName }}"
                             class="block w-full h-auto"
-                        / loading="eager" decoding="async">
+                            loading="eager" decoding="async"
+                        />
                     </h1>
                 </div>
 
@@ -254,7 +265,7 @@ delivers, and everyone gets fed.
      4. RESTAURANTS SECTION (Figma: Restaurants in New York City and Long Island)
      Horizontally scrollable row of white restaurant cards with rating & sale badges
      ========================================================================= --}}
-<section class="bg-black pt-5 md:pt-8 pb-6 md:pb-8">
+<!-- <section class="bg-black pt-5 md:pt-8 pb-6 md:pb-8">
     <div class="w-[90%] max-w-[1700px] mx-auto">
 
         {{-- Section Header (Centered) --}}
@@ -344,7 +355,7 @@ delivers, and everyone gets fed.
 
         </div>
     </div>
-</section>
+</section> -->
 
 
 {{-- =========================================================================
@@ -424,7 +435,8 @@ delivers, and everyone gets fed.
 
                     {{-- Feature 2: Integration --}}
                     @include('website::components.feature-item', [
-                        'title' => 'Local to NYC & Long Island',
+                        'title' => 'NYC / Long Island restriction with approved US
+partner wording.',
                         'desc' => 'We know the area and the customers looking for great food nearby.',
                         'icon' => 'integration',
                         'delay' => 100

@@ -2,6 +2,7 @@
 
 namespace Modules\Payments\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 use Modules\Acl\Models\Admin;
@@ -17,7 +18,10 @@ class Refund extends Model
         'refund_source', 'refund_status', 'stripe_refund_id', 'admin_notes', 'processed_by', 'processed_at',
     ];
 
-    protected $casts = ['refund_amount' => 'decimal:2', 'processed_at' => 'datetime'];
+    protected $casts = [
+        'admin_notes' => DecodedText::class,
+        'refund_reason' => DecodedText::class,
+        'refund_amount' => 'decimal:2', 'processed_at' => 'datetime'];
 
     protected static function booted(): void
     {

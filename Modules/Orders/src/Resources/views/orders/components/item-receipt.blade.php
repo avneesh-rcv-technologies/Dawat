@@ -68,6 +68,10 @@
         <div><dt>{{ $perPerson ? 'Price per guest' : ($servingName ? 'Price per option' : 'Unit price') }}</dt><dd>{{ $receiptMoney($unitPrice) }}</dd></div>
     </dl>
 
+    @if(!empty($item['allergen_notice']))
+        <p class="receipt-footnote">{{ $item['allergen_notice'] }}</p>
+    @endif
+
     @include('orders::orders.components.selected_options', ['displayOptions' => $displayOptions ?? []])
 
     <div class="receipt-item-pricing">

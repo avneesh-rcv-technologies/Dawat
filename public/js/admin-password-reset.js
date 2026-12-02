@@ -20,8 +20,8 @@
         const value = password.value;
         let error = '';
         if (!value) error = 'Please enter a new password.';
-        else if (new TextEncoder().encode(value).length < 8 || new TextEncoder().encode(value).length > 16) {
-            error = 'The password must be between 8 and 16 characters.';
+        else if (Array.from(value).length < 8 || Array.from(value).length > 12) {
+            error = 'The password must be between 8 and 12 characters.';
         } else {
             const missing = [];
             if (!/[A-Z]/.test(value)) missing.push('an uppercase letter');

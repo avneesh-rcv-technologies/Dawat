@@ -2,6 +2,7 @@
 
 namespace Modules\DietaryManagment\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\Acl\Models\Admin;
@@ -20,7 +21,9 @@ class RestaurantCertification extends Model
         'submitted_at', 'admin_notes', 'reviewed_by', 'reviewed_at',
     ];
 
-    protected $casts = ['submitted_at' => 'datetime', 'reviewed_at' => 'datetime'];
+    protected $casts = [
+        'admin_notes' => DecodedText::class,
+        'submitted_at' => 'datetime', 'reviewed_at' => 'datetime'];
 
     public function documentVersion(): string
     {
@@ -41,4 +44,5 @@ class RestaurantCertification extends Model
     {
         return $this->belongsTo(Admin::class, 'reviewed_by');
     }
+
 }

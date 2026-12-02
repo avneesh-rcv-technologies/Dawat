@@ -4,6 +4,7 @@ namespace Modules\FoodManagements\Http\Controllers\Api;
 
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
+use Modules\FoodManagements\Http\Requests\MenuFilterRequest;
 use Illuminate\Routing\Controller;
 use Illuminate\Http\JsonResponse;
 use Modules\FoodManagements\Models\FoodItem;
@@ -31,6 +32,36 @@ class MenuApiController extends Controller
         $this->foodItemService = $foodItemService;
         $this->tagService = $tagService;
         $this->optionGroupService = $optionGroupService;
+    }
+
+    public function getFoodItems(MenuFilterRequest $request): JsonResponse
+    {
+        return $this->filteredResponse(fn () => $this->foodItemService->getFoodItems(
+            $request->validated(), ($request->integer('per_page') ?: 20), ($request->integer('page') ?: 1)
+        ));
+    }
+
+    public function filterOptions(MenuFilterRequest $request): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'data' => app(\Modules\FoodManagements\Services\CustomerMenuFilterOptions::class)->get($request->validated()),
+            'message' => 'Menu filters retrieved successfully',
+        ]);
+    }
+
+    private function filteredResponse(callable $load): JsonResponse
+    {
+        try {
+            $result = $load();
+            return response()->json([
+                'success' => true, 'data' => $result['items'], 'meta' => $result['meta'],
+                'message' => 'Food items retrieved successfully',
+            ]);
+        } catch (\Throwable $e) {
+            ApiExceptionHandler::handle($e);
+            return response()->json(['errors' => 'Something went wrong. Please try again.'], 500);
+        }
     }
 
     /**
@@ -66,49 +97,12 @@ class MenuApiController extends Controller
      * Get food items by category (including subcategories)
      * GET /api/menu/categories/{categoryId}/items
      */
-    public function getFoodItemsByCategory(Request $request, int $categoryId): JsonResponse
+    public function getFoodItemsByCategory(MenuFilterRequest $request, int $categoryId): JsonResponse
     {
-        $request->validate([
-            'restaurant_id' => 'nullable|integer|exists:restaurants,id',
-            'food_type'     => 'nullable|in:all,veg,non_veg,vegan',
-            'min_price'     => 'nullable|numeric|min:0',
-            'max_price'     => 'nullable|numeric|min:0',
-            'tags'          => 'nullable|array',
-            'tags.*'        => 'integer|exists:food_tags,id',
-            'variant_id'    => 'nullable|integer|exists:food_feature_variants,variant_id',
-            'page'          => 'nullable|integer|min:1',
-            'per_page'      => 'nullable|integer|min:1|max:50',
-        ]);
-
-        try {
-            $filters = [
-                'restaurant_id' => $request->integer('restaurant_id') ?: null,
-                'food_type'     => $request->get('food_type'),
-                'min_price'     => $request->get('min_price'),
-                'max_price'     => $request->get('max_price'),
-                'tags'          => $request->get('tags', []),
-                'variant_id'    => $request->integer('variant_id') ?: null,
-            ];
-
-            $perPage = $request->get('per_page', 20);
-            $page = $request->get('page', 1);
-
-            $result = $this->foodItemService->getFoodItemsByCategory($categoryId, $filters, $perPage, $page);
-            // dd($result);
-
-            return response()->json([
-                'success' => true,
-                'data' => $result['items'],
-                'meta' => $result['meta'],
-                'message' => 'Food items retrieved successfully'
-            ]);
-        } catch (\Throwable $e) {
-            ApiExceptionHandler::handle($e);
-
-            return response()->json([
-                'errors' => 'Something went wrong. Please try again.'
-            ], 500);
-        }
+        $filters = $request->validated();
+        $perPage = ($request->integer('per_page') ?: 20);
+        $page = ($request->integer('page') ?: 1);
+        return $this->filteredResponse(fn () => $this->foodItemService->getFoodItemsByCategory($categoryId, $filters, $perPage, $page));
     }
 
     /**
@@ -143,95 +137,24 @@ class MenuApiController extends Controller
      * Get food items filtered by one or more dietary label ids.
      * GET /api/menu/dietary-labels/items?dietary_label_ids[]=1&dietary_label_ids[]=2
      */
-    public function getFoodItemsByDietaryLabels(Request $request): JsonResponse
+    public function getFoodItemsByDietaryLabels(MenuFilterRequest $request): JsonResponse
     {
-        $request->validate([
-            'restaurant_id' => 'nullable|integer|exists:restaurants,id',
-            'dietary_label_ids' => 'nullable|array',
-            'dietary_label_ids.*' => 'integer|exists:dietary_labels,id',
-            'food_type' => 'nullable|in:all,veg,non_veg,vegan',
-            'min_price' => 'nullable|numeric|min:0',
-            'max_price' => 'nullable|numeric|min:0',
-            'tags' => 'nullable|array',
-            'tags.*' => 'integer|exists:food_tags,id',
-            'page' => 'nullable|integer|min:1',
-            'per_page' => 'nullable|integer|min:1|max:50',
-        ]);
-
-        try {
-            $dietaryLabelIds = collect($request->input('dietary_label_ids', []))
-                ->map(fn ($id) => (int) $id)
-                ->unique()
-                ->values()
-                ->all();
-
-            $filters = [
-                'restaurant_id' => $request->integer('restaurant_id') ?: null,
-                'food_type' => $request->get('food_type'),
-                'min_price' => $request->get('min_price'),
-                'max_price' => $request->get('max_price'),
-                'tags' => $request->get('tags', []),
-            ];
-
-            $perPage = $request->get('per_page', 20);
-            $page = $request->get('page', 1);
-
-            $result = $this->foodItemService->getFoodItemsByDietaryLabels($dietaryLabelIds, $filters, $perPage, $page);
-
-            return response()->json([
-                'success' => true,
-                'data' => $result['items'],
-                'meta' => $result['meta'],
-                'message' => 'Food items retrieved successfully',
-            ]);
-        } catch (\Throwable $e) {
-            ApiExceptionHandler::handle($e);
-
-            return response()->json([
-                'errors' => 'Something went wrong. Please try again.'
-            ], 500);
-        }
+        $filters = $request->validated();
+        $perPage = ($request->integer('per_page') ?: 20);
+        $page = ($request->integer('page') ?: 1);
+        return $this->filteredResponse(fn () => $this->foodItemService->getFoodItemsByDietaryLabels($filters['dietary_label_ids'] ?? [], $filters, $perPage, $page));
     }
 
     /**
      * Get food items by tag
      * GET /api/menu/tags/{tagId}/items
      */
-    public function getFoodItemsByTag(Request $request, int $tagId): JsonResponse
+    public function getFoodItemsByTag(MenuFilterRequest $request, int $tagId): JsonResponse
     {
-        $request->validate([
-            'food_type' => 'nullable|in:all,veg,non_veg,vegan',
-            'min_price' => 'nullable|numeric|min:0',
-            'max_price' => 'nullable|numeric|min:0',
-            'page' => 'nullable|integer|min:1',
-            'per_page' => 'nullable|integer|min:1|max:50'
-        ]);
-
-        try {
-            $filters = [
-                'food_type' => $request->get('food_type'),
-                'min_price' => $request->get('min_price'),
-                'max_price' => $request->get('max_price')
-            ];
-
-            $perPage = $request->get('per_page', 20);
-            $page = $request->get('page', 1);
-
-            $result = $this->foodItemService->getFoodItemsByTag($tagId, $filters, $perPage, $page);
-
-            return response()->json([
-                'success' => true,
-                'data' => $result['items'],
-                'meta' => $result['meta'],
-                'message' => 'Food items retrieved successfully'
-            ]);
-        } catch (\Throwable $e) {
-            ApiExceptionHandler::handle($e);
-
-            return response()->json([
-                'errors' => 'Something went wrong. Please try again.'
-            ], 500);
-        }
+        $filters = $request->validated();
+        $perPage = ($request->integer('per_page') ?: 20);
+        $page = ($request->integer('page') ?: 1);
+        return $this->filteredResponse(fn () => $this->foodItemService->getFoodItemsByTag($tagId, $filters, $perPage, $page));
     }
 
     /**

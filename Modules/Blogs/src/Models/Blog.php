@@ -2,6 +2,7 @@
 
 namespace Modules\Blogs\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -39,6 +40,11 @@ class Blog extends Model
     ];
 
     protected $casts = [
+        'author_name' => DecodedText::class,
+        'meta_description' => DecodedText::class,
+        'title' => DecodedText::class,
+        'meta_title' => DecodedText::class,
+        'meta_keywords' => DecodedText::class,
         'published_at' => 'datetime',
         'scheduled_at' => 'datetime',
     ];

@@ -16,9 +16,6 @@ class CashPaymentNotificationSeeder extends PaymentNotificationSeeder
                 'notification_class' => CodPaymentReceivedNotification::class,
                 'email_subject' => 'COD Payment Received - {{order_number}}',
                 'email_content' => $this->receiptTemplate(),
-                'push_subject' => 'COD Payment Received',
-                'push_body' => 'Cash payment of {{payment_amount}} received for order {{order_number}}. Your payment status is Paid.',
-                'variables' => ['order_number' => 'Order number', 'payment_amount' => 'Cash payment amount'],
             ],
         ];
     }

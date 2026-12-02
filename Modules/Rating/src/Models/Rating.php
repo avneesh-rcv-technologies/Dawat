@@ -2,6 +2,7 @@
 
 namespace Modules\Rating\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -36,6 +37,10 @@ class Rating extends Model
     ];
 
     protected $casts = [
+        'review' => DecodedText::class,
+        'rejection_reason' => DecodedText::class,
+        'guest_name' => DecodedText::class,
+        'restaurant_reply' => DecodedText::class,
         'is_approved' => 'boolean',
         'status' => 'boolean',
         'rating' => 'integer',

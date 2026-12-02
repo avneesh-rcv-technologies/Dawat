@@ -30,8 +30,9 @@ class DeliveryChargeService
         // Use the full distance for radius checks and pricing; round only the final fee.
         $fee = $available ? ($freeDeliveryApplied ? 0.0 : round($distance * $rate, 2)) : null;
         // An estimate from straight-line miles, not a Google road or traffic ETA.
-        $minutes = $available ? max(0, (int) config('orders.delivery.preparation_minutes', 30))
-            + (int) ceil($distance / max(1, (float) config('orders.delivery.average_speed_mph', 25)) * 60) : null;
+        $preparationMinutes = max(0, (int) config('orders.delivery.preparation_minutes', 30));
+        $travelMinutes = $available ? (int) ceil($distance / max(1, (float) config('orders.delivery.average_speed_mph', 25)) * 60) : null;
+        $minutes = $travelMinutes === null ? null : $preparationMinutes + $travelMinutes;
 
         return [
             'restaurant_id' => $restaurant->getKey(),
@@ -44,6 +45,7 @@ class DeliveryChargeService
             'is_free_delivery' => $available && $fee === 0.0,
             'free_delivery_applied' => $freeDeliveryApplied,
             'estimated_delivery_minutes' => $minutes,
+            'estimated_travel_minutes' => $travelMinutes,
             'estimated_delivery_at' => $minutes === null ? null : now()->addMinutes($minutes)->toIso8601String(),
             'estimate_method' => 'preparation_plus_straight_line_travel',
             'policy' => [

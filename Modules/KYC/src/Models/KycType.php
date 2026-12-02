@@ -2,6 +2,7 @@
 
 namespace Modules\KYC\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -20,6 +21,8 @@ class KycType extends Model
     ];
 
     protected $casts = [
+        'description' => DecodedText::class,
+        'name' => DecodedText::class,
         'is_active' => 'boolean',
     ];
 

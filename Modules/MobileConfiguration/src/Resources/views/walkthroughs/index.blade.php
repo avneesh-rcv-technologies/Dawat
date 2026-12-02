@@ -3,15 +3,14 @@
 @section('title', 'Mobile Walkthroughs')
 
 @section('breadcrumbs')
-@php
-  $breadcrumbs = [
-    ['label' => 'Dashboard', 'url' => route('dashboard.index')], 
-    ['label' => 'Mobile Configuration', 'url' => ''],
-    ['label' => 'Walkthroughs','url' => ''],
-  ];
-@endphp
-
-<x-breadcrumbs :breadcrumbs="$breadcrumbs" :name="'Mobile Walkthroughs'" />
+    @php
+        $breadcrumbs = [
+            ['label' => 'Dashboard', 'url' => route('dashboard.index')],
+            ['label' => 'Mobile Configuration'],
+            ['label' => 'Mobile Walkthroughs'],
+        ];
+    @endphp
+    <x-breadcrumbs :breadcrumbs="$breadcrumbs" name="Mobile Walkthroughs" />
 @endsection
 
 @section('content')

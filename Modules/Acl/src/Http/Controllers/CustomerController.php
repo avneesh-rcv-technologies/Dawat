@@ -25,6 +25,17 @@ class CustomerController extends Controller
         $this->notificationService = $notificationService;
     }
 
+    public function ownerIndex(Request $request)
+    {
+        $owner = $request->user('admin');
+        abort_unless($owner && $owner->status
+            && app(\Modules\Restaurant\Services\RestaurantApprovalAccess::class)->isOwner($owner)
+            && $owner->hasPermission('admin.restaurant.view'), 403);
+
+        // Both the grid and analytics resolve restaurant ownership from this account.
+        return $this->index($request);
+    }
+
     public function index(Request $request)
     {
         $lists = fn_datagrid(CustomerGrid::class)->process();
@@ -51,13 +62,7 @@ class CustomerController extends Controller
             'name' => 'required|string|max:150|regex:/^[a-zA-Z ]+$/',
             'email' => 'required|string|email:dns|unique:customers,email',
             'password' => ['required', 'string', new StrongPassword()],
-            'phone' => [
-                'nullable',
-                'string',
-                'min:10',
-                'max:20',
-                'regex:/^\+?[0-9\s\-()]+$/',
-            ],
+            'phone' => ['nullable', 'string', new \Modules\Core\Rules\PhoneNumber()],
             'status' => 'nullable|boolean',
             'email_verified' => 'nullable|boolean',
             'guest_method' => 'nullable|in:Delivery,Pickup',
@@ -118,13 +123,7 @@ class CustomerController extends Controller
             'name' => 'required|string|max:150|regex:/^[a-zA-Z ]+$/',
             'email'    => 'required|string|email:dns|unique:customers,email,' . $id,
             'password' => ['nullable', 'string', new StrongPassword()],
-            'phone'    => [
-                'nullable',
-                'string',
-                'min:10',
-                'max:20',
-                'regex:/^\+?[0-9\s\-()]+$/',
-            ],
+            'phone' => ['nullable', 'string', new \Modules\Core\Rules\PhoneNumber()],
             'status'   => 'nullable|boolean',
             'email_verified' => 'nullable|boolean',
             'guest_method' => 'nullable|in:Delivery,Pickup',
@@ -150,11 +149,17 @@ class CustomerController extends Controller
     public function view($id)
     {
         $this->authorizeCustomer($id);
+        request()->validate([
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => ['nullable', 'date_format:Y-m-d', \Illuminate\Validation\Rule::when(request()->filled('date_from'), 'after_or_equal:date_from')],
+        ]);
+        $isRestaurantOwner = app(\Modules\Restaurant\Services\RestaurantApprovalAccess::class)->isOwner(auth('admin')->user());
+        $customersUrl = route($isRestaurantOwner ? 'admin.restaurant.customers.index' : 'admin.customer.index');
         try {
             $data = $this->customerService->getCustomerView($id);
-            return view('acl::customer.view', $data);
+            return view('acl::customer.view', $data + compact('isRestaurantOwner', 'customersUrl'));
         } catch (\Exception $e) {
-            return redirect()->route('admin.customer.index')
+            return redirect()->to($customersUrl)
                 ->with('error', $e->getMessage());
         }
     }

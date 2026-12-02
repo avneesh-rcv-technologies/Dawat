@@ -4,11 +4,10 @@
     @php
         $breadcrumbs = [
             ['label' => 'Dashboard', 'url' => route('dashboard.index')],
-
-            ['label' => 'Blog Categories', 'url' => route('admin.blogs.blog_categories.index')],
+            ['label' => 'Blog Categories'],
         ];
     @endphp
-    <x-breadcrumbs :breadcrumbs="$breadcrumbs" :name="'Blogs Category'" />
+    <x-breadcrumbs :breadcrumbs="$breadcrumbs" name="Blog Categories" />
 @endsection
 @section('content')
     @include("blogs::components.tabs")

@@ -25,7 +25,7 @@ class CustomerMobileAuthApiController extends Controller
     {
         try {
             $request->validate([
-                'phone' => ['nullable', 'string', 'required_without:email'],
+                'phone' => ['nullable', 'string', 'required_without:email', new \Modules\Core\Rules\PhoneNumber()],
                 'email' => ['nullable', 'email', 'required_without:phone'],
                 'type' => ['nullable', 'string'],
                 'channel' => ['nullable', 'string', 'in:sms,email'],
@@ -61,7 +61,7 @@ class CustomerMobileAuthApiController extends Controller
     {
         try {
             $request->validate([
-                'phone' => ['nullable', 'string', 'required_without:email'],
+                'phone' => ['nullable', 'string', 'required_without:email', new \Modules\Core\Rules\PhoneNumber()],
                 'email' => ['nullable', 'email', 'required_without:phone'],
                 'otp' => 'required|string|size:4',
                 'type' => ['nullable', 'string'],
@@ -98,7 +98,7 @@ class CustomerMobileAuthApiController extends Controller
     {
         try {
             $request->validate([
-                'phone' => ['nullable', 'string', 'required_without:email'],
+                'phone' => ['nullable', 'string', 'required_without:email', new \Modules\Core\Rules\PhoneNumber()],
                 'email' => ['nullable', 'email', 'required_without:phone'],
                 'type' => ['nullable', 'string'],
                 'channel' => ['nullable', 'string', 'in:sms,email'],

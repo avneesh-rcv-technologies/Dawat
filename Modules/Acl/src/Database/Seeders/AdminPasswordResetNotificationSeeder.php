@@ -6,6 +6,7 @@ use Illuminate\Database\Seeder;
 use Modules\Acl\Notifications\AdminPasswordResetNotification;
 use Modules\EmailNotification\Channels\EmailChannel;
 use Modules\EmailNotification\Models\NotificationTemplate;
+use Modules\EmailNotification\Support\SeederEmailView;
 use Modules\Notifications\Models\NotificationChannel;
 use Modules\Notifications\Models\NotificationEvent;
 use Modules\Notifications\Models\NotificationMapping;
@@ -21,7 +22,7 @@ class AdminPasswordResetNotificationSeeder extends Seeder
         ]);
         $template = NotificationTemplate::updateOrCreate(['name' => AdminPasswordResetNotification::EVENT, 'locale' => 'en'], [
             'subject' => 'Reset your password — Dawat',
-            'content' => view('acl::emails.admin-password-reset', [
+            'content' => SeederEmailView::make('acl::emails.admin-password-reset', [
                 'accountName' => '{{admin_name}}',
                 'resetUrl' => '{{reset_url}}',
                 'expireMinutes' => '{{expire_minutes}}',

@@ -241,15 +241,8 @@ JS;
         ]);
 
         try {
-            $subscribableType = null;
-            $subscribableId = null;
-            if (Auth::guard('customer')->check()) {
-                $subscribableType = Customer::class;
-                $subscribableId = Auth::guard('customer')->id();
-            } elseif (Auth::guard('admin')->check()) {
-                $subscribableType = Admin::class;
-                $subscribableId = Auth::guard('admin')->id();
-            } else {
+            $subscriber = $this->pushSubscriber($request);
+            if (!$subscriber) {
                 return response()->json([
                     'success' => false,
                     'errors' => 'Unauthorized. Please login first.',
@@ -261,8 +254,8 @@ JS;
             // Update or create subscription by user + device
             WebPushSubscription::updateOrCreate(
                 [
-                    'subscribable_type' => $subscribableType,
-                    'subscribable_id' => $subscribableId,
+                    'subscribable_type' => $subscriber->getMorphClass(),
+                    'subscribable_id' => $subscriber->getAuthIdentifier(),
                     'device_id' => $request->header('User-Agent'), // unique per device/browser
                 ],
                 [
@@ -287,6 +280,18 @@ JS;
         }
     }
 
+    private function pushSubscriber(Request $request): Admin|Customer|null
+    {
+        // The mobile app uses Sanctum personal access tokens, including Admin tokens.
+        // Browser endpoints retain their existing customer/admin session support.
+        $subscriber = $request->bearerToken()
+            ? Auth::guard('sanctum')->user()
+            : (Auth::guard('customer')->user() ?? Auth::guard('admin')->user());
+
+        return ($subscriber instanceof Admin || $subscriber instanceof Customer) && $subscriber->status
+            ? $subscriber : null;
+    }
+
 
     /**
      * Unsubscribe from push notifications.
@@ -298,7 +303,12 @@ JS;
         ]);
 
         try {
-            WebPushSubscription::where('admin_id', Auth::guard(\Illuminate\Support\Facades\Auth::getDefaultDriver())->id())
+            $subscriber = $this->pushSubscriber($request);
+            if (!$subscriber) {
+                return response()->json(['success' => false, 'errors' => 'Unauthorized. Please login first.'], 401);
+            }
+            WebPushSubscription::where('subscribable_type', $subscriber->getMorphClass())
+                ->where('subscribable_id', $subscriber->getAuthIdentifier())
                 ->where('token', $validated['token'])
                 ->delete();
 

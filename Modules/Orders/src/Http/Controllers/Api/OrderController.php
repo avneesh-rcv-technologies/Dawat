@@ -36,7 +36,7 @@ class OrderController extends Controller
             }
 
             // Start query - filter by authenticated customer only
-            $query = Order::with(['vendor', 'items', 'paymentConfiguration.method'])
+            $query = Order::with(['vendor', 'items', 'statusHistories', 'paymentConfiguration.method'])
                 ->where('customer_type', \Modules\Acl\Models\Customer::class)
                 ->where('customer_id', $customer->id);
 
@@ -107,6 +107,7 @@ class OrderController extends Controller
                     'payment_method' => $order->payment_method_name,
                     'payment_status' => $order->payment_status,
                     'created_at' => $order->created_at,
+                    'status_history' => app(OrderPresentationService::class)->statusHistory($order),
                     ...app(OrderPresentationService::class)->metadata($order),
                     'pricing' => app(OrderPresentationService::class)->pricing($order),
                     'items' => $order->items->map(fn ($item) => app(OrderPresentationService::class)->item($item))->all(),
@@ -164,7 +165,7 @@ class OrderController extends Controller
                 ], 403);
             }
 
-            $order->load(['items.item', 'vendor', 'refunds']);
+            $order->load(['items.item', 'vendor', 'refunds', 'statusHistories']);
             $location = app(OrderTrackingService::class)->getRestaurantLocation($order);
             $restaurantDetails = $location['restaurant_details'];
 
@@ -192,6 +193,7 @@ class OrderController extends Controller
                     'is_pickup_order' => $location['is_pickup_order'],
                     'items' => $order->items->map(fn ($item) => app(OrderPresentationService::class)->item($item)),
                     'refunds' => $order->refunds->map->customerData()->all(),
+                    'status_history' => app(OrderPresentationService::class)->statusHistory($order),
                     'pricing' => app(OrderPresentationService::class)->pricing($order),
                     ...app(OrderPresentationService::class)->metadata($order),
                     'delivery_address' => $location['is_pickup_order'] ? null : $order->delivery_address,

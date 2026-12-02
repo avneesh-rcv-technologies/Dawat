@@ -1,17 +1,17 @@
 @extends('backend::layouts.app')
 
 @section('page_title', 'Gallery Management')
+@section('title', 'Gallery Management')
 
 @section('breadcrumbs')
     @php
-        $title = 'Gallery Management';
         $breadcrumbs = [
             ['label' => 'Dashboard', 'url' => route('dashboard.index')],
-            ['label' => $title, 'url' => null]
+            ['label' => 'System Settings', 'url' => route('settings.index')],
+            ['label' => 'Gallery Management'],
         ];
     @endphp
-
-    <x-breadcrumbs :breadcrumbs="$breadcrumbs" :name="$title" />
+    <x-breadcrumbs :breadcrumbs="$breadcrumbs" name="Gallery Management" />
 @endsection
 
 @section('content')

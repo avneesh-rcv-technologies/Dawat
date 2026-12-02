@@ -35,7 +35,7 @@ class RestaurantFoodItemImageService
         $newPaths = [];
         $committed = false;
         try {
-            return DB::transaction(function () use ($restaurant, $itemId, $images, $replaceAll, $imageId, $disk, &$newPaths, &$committed) {
+            return app(\Modules\FoodManagements\Services\FoodItemHistoryService::class)->track($itemId, request(), function () use ($restaurant, $itemId, $images, $replaceAll, $imageId, $disk, &$newPaths, &$committed) {
                 $item = $this->lockItem($restaurant, $itemId);
                 DB::afterCommit(function () use (&$committed) { $committed = true; });
                 $links = $this->links($itemId)->lockForUpdate()->get();
@@ -86,7 +86,7 @@ class RestaurantFoodItemImageService
         $committed = false;
 
         try {
-            return DB::transaction(function () use ($restaurant, $itemId, $image, $disk, &$newPaths, &$committed) {
+            return app(\Modules\FoodManagements\Services\FoodItemHistoryService::class)->track($itemId, request(), function () use ($restaurant, $itemId, $image, $disk, &$newPaths, &$committed) {
                 $item = $this->lockItem($restaurant, $itemId);
                 DB::afterCommit(function () use (&$committed) { $committed = true; });
 
@@ -122,7 +122,7 @@ class RestaurantFoodItemImageService
 
     public function delete(Restaurant $restaurant, int $itemId, array $imageIds): array
     {
-        return DB::transaction(function () use ($restaurant, $itemId, $imageIds) {
+        return app(\Modules\FoodManagements\Services\FoodItemHistoryService::class)->track($itemId, request(), function () use ($restaurant, $itemId, $imageIds) {
             $item = $this->lockItem($restaurant, $itemId);
             $links = $this->links($itemId)->whereIn('id', $imageIds)->lockForUpdate()->get();
             abort_unless($links->count() === count($imageIds), 404, 'One or more images were not found for this food item.');

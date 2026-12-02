@@ -19,7 +19,8 @@ class OwnerDashboardService
         $restaurant = Restaurant::query()->where('admin_id', $actor->getKey())->orderBy('id')->first();
         if (!$restaurant) return null;
 
-        $base = app(AdminDashboardService::class)->orders()->where('vendor_id', $restaurant->id)
+        // Owners manage every placed order, including cash awaiting collection.
+        $base = app(AdminDashboardService::class)->restaurantOrders()->where('vendor_id', $restaurant->id)
             ->when($filters->fulfillment !== 'all', fn ($q) => $q->where('order_type', $filters->fulfillment));
         $orders = (clone $base)->whereBetween('created_at', $filters->bounds());
         $report = app(DashboardOrderReport::class)->summarize(clone $orders,
@@ -52,12 +53,14 @@ class OwnerDashboardService
 
         return $report + [
             'restaurant' => $restaurant, 'updatedAt' => $now, 'blockers' => $blockers, 'pendingSteps' => $pending,
-            'finance' => app(AdminDashboardFinanceService::class)->summarize($filters, $restaurant->id),
+            'finance' => $actor->hasPermission('admin.restaurant.payouts.index')
+                ? app(AdminDashboardFinanceService::class)->summarize($filters, $restaurant->id)
+                : null,
             'todayCount' => $today->count(), 'pendingCount' => (clone $live)->where('status', 'W')->count(),
             'activeCount' => (clone $live)->whereIn('status', ['O', 'P', 'H', 'Z', 'N'])->count(),
             'completedToday' => (clone $base)->where('status', 'D')->whereRaw('COALESCE(actual_delivery_time, preferred_delivery_date, estimated_delivery_time, created_at) BETWEEN ? AND ?', [$todayStart, $todayEnd])->count(),
             'upcomingCount' => $upcoming->count(), 'week' => $week,
-            'attention' => (clone $today)->with('customer')->orderByRaw('COALESCE(preferred_delivery_date, estimated_delivery_time, created_at) ASC')->orderBy('id')->limit(5)->get(),
+            'attention' => (clone $today)->whereIn('status', ['W', 'O', 'P', 'H', 'Z', 'N'])->with('customer')->orderByRaw('COALESCE(preferred_delivery_date, estimated_delivery_time, created_at) ASC')->orderBy('id')->limit(5)->get(),
             'upcoming' => $upcoming->with('customer')->orderByRaw("$schedule ASC")->orderBy('id')->limit(5)->get(),
             'unscheduledCount' => (clone $live)->whereNull('preferred_delivery_date')->whereNull('estimated_delivery_time')->count(),
             'menuCount' => (clone $items)->count(),

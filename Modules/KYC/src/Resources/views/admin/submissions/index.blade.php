@@ -3,19 +3,13 @@
 @section('title', 'KYC Submissions')
 
 @section('breadcrumbs')
-@php
-    $breadcrumbs = [
-        ['label' => 'Dashboard', 'url' => route('dashboard.index')],
-        ['label' => 'KYC Submissions', 'url' => route('admin.kyc.submissions.index')],
-        ['label' => 'Restaurant Owner Documents'],
-    ];
-@endphp
-<div class="flex items-center gap-4">
-    <a href="{{ route('admin.kyc.submissions.index') }}" class="text-gray-500 hover:text-gray-700 bg-white border border-gray-200 rounded-lg p-1.5 shadow-sm transition-colors">
-        <span class="material-icons-outlined">arrow_back</span>
-    </a>
-    <x-breadcrumbs :breadcrumbs="$breadcrumbs" :name="'Restaurant Owner Documents'" />
-</div>
+    @php
+        $breadcrumbs = [
+            ['label' => 'Dashboard', 'url' => route('dashboard.index')],
+            ['label' => 'KYC Submissions'],
+        ];
+    @endphp
+    <x-breadcrumbs :breadcrumbs="$breadcrumbs" name="KYC Submissions" />
 @endsection
 
 @section('content')

@@ -2,12 +2,16 @@
 
 namespace Modules\FoodManagements\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 
 class FoodFeatureVariantDescription extends Model
 {
+    protected $casts = [
+        'description' => DecodedText::class,
+    ];
+
     protected $table = 'food_feature_variant_descriptions';
 
     public $timestamps = false;
@@ -31,10 +35,5 @@ class FoodFeatureVariantDescription extends Model
             ->where('variant_id', $this->getOriginal('variant_id', $this->variant_id))
             ->where('lang_code', $this->getOriginal('lang_code', $this->lang_code));
     }
-    public function description(): Attribute
-    {
-        return Attribute::make(
-            get: fn($value) => decode_html_entities($value)
-        );
-    }
+
 }

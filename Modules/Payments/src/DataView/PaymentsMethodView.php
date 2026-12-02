@@ -113,16 +113,16 @@ class PaymentsMethodView extends DataGrid
             ]);
         }
 
-        if (bouncer()->hasPermission('admin.payment_methods.destroy')) {
-            $this->addAction([
-                'icon' => 'delete',
-                'title' => 'Delete',
-                'method' => 'DELETE',
-                'url' => function ($row) {
-                    return route('admin.payment_methods.destroy', $row->id);
-                },
-            ]);
-        }
+        // if (bouncer()->hasPermission('admin.payment_methods.destroy')) {
+        //     $this->addAction([
+        //         'icon' => 'delete',
+        //         'title' => 'Delete',
+        //         'method' => 'DELETE',
+        //         'url' => function ($row) {
+        //             return route('admin.payment_methods.destroy', $row->id);
+        //         },
+        //     ]);
+        // }
     }
 
     /**

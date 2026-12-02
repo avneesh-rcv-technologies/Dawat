@@ -503,10 +503,14 @@
         </div>
 
         {{-- ── Need a hand ── --}}
+        @php
+            $onboardingSupportEmail = \Modules\EmailNotification\Support\SupportContact::email();
+        @endphp
+        @if($onboardingSupportEmail !== '')
         @if($ownerEmail)
-        <a href="mailto:partner-support@dawat.com?subject=Onboarding%20Help%20%E2%80%94%20{{ urlencode($appId) }}&body=Hi%20Dawat%20support%2C%0A%0AMy%20application%20ID%20is%20{{ urlencode($appId) }}." class="sub-info-card">
+        <a href="mailto:{{ $onboardingSupportEmail }}?subject=Onboarding%20Help%20%E2%80%94%20{{ urlencode($appId) }}&body=Hi%20Dawat%20support%2C%0A%0AMy%20application%20ID%20is%20{{ urlencode($appId) }}." class="sub-info-card">
         @else
-        <a href="mailto:partner-support@dawat.com" class="sub-info-card">
+        <a href="mailto:{{ $onboardingSupportEmail }}" class="sub-info-card">
         @endif
             <div class="sub-info-card-icon orange">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF6210" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -516,8 +520,8 @@
                 </svg>
             </div>
             <div class="sub-info-card-body">
-                <p class="sub-info-card-title">Need a help?</p>
-                <p class="sub-info-card-desc">Chat with our partner support team.</p>
+                <p class="sub-info-card-title">Need help?</p>
+                <p class="sub-info-card-desc">Email our partner support team.</p>
             </div>
             <div class="sub-info-card-arrow">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -526,6 +530,7 @@
                 </svg>
             </div>
         </a>
+        @endif
 
         {{-- ── CTA ── --}}
         <div class="sub-cta-wrap">

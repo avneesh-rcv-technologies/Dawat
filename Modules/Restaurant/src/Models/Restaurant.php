@@ -2,7 +2,7 @@
 
 namespace Modules\Restaurant\Models;
 
-use Illuminate\Database\Eloquent\Casts\Attribute;
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -84,6 +84,9 @@ class Restaurant extends Model
         'closing_time',
         'is_takeaway',
         'is_delivery',
+        'minimum_advance_notice_hours',
+        'minimum_item_quantity',
+        'maximum_item_quantity',
         'delivery_radius_miles',
         'delivery_cost_per_mile',
         'free_delivery_enabled',
@@ -108,11 +111,22 @@ class Restaurant extends Model
     ];
 
     protected $casts = [
+        'description' => DecodedText::class,
+        'address_line2' => DecodedText::class,
+        'state' => DecodedText::class,
+        'rejection_reason' => DecodedText::class,
+        'name' => DecodedText::class,
+        'address_line1' => DecodedText::class,
+        'city' => DecodedText::class,
+        'country' => DecodedText::class,
         'country_id' => 'integer',
         'state_id' => 'integer',
         'city_id' => 'integer',
         'is_takeaway' => 'boolean',
         'is_delivery' => 'boolean',
+        'minimum_advance_notice_hours' => 'integer',
+        'minimum_item_quantity' => 'integer',
+        'maximum_item_quantity' => 'integer',
         'delivery_radius_miles' => 'decimal:2',
         'delivery_cost_per_mile' => 'decimal:2',
         'free_delivery_enabled' => 'boolean',
@@ -457,19 +471,5 @@ class Restaurant extends Model
         $text = 'You can cancel your order based on order status.';
 
         return $text;
-    }
-
-    protected function name(): Attribute
-    {
-        return Attribute::make(
-            get: fn ($value) => decode_html_entities($value)
-        );
-    }
-
-    protected function description(): Attribute
-    {
-        return Attribute::make(
-            get: fn ($value) => decode_html_entities($value)
-        );
     }
 }

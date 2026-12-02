@@ -2,6 +2,7 @@
 
 namespace Modules\MobileConfiguration\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Model;
 
 class MobileWalkthrough extends Model
@@ -16,6 +17,8 @@ class MobileWalkthrough extends Model
     ];
 
     protected $casts = [
+        'description' => DecodedText::class,
+        'title' => DecodedText::class,
         'status' => 'boolean',
     ];
 

@@ -55,182 +55,43 @@ class FoodItemRepository
             ->update(['is_active' => $status]);
     }
 
-     /**
-     * Get food items by category with filters and pagination
-     */
+    public function getFoodItems(array $filters = [], int $perPage = 20, int $page = 1): array
+    {
+        return $this->paginateFiltered(app(\Modules\FoodManagements\Services\CustomerMenuFilters::class)->query($filters), $filters, $perPage, $page);
+    }
+
     public function getFoodItemsByCategory(int $categoryId, array $filters = [], int $perPage = 20, int $page = 1)
     {
-        // Collect the category + all its children IDs
-        $childIds = \Modules\FoodManagements\Models\FoodCategory::where('parent_id', $categoryId)
-            ->pluck('id')
-            ->toArray();
-        $allCategoryIds = array_merge([$categoryId], $childIds);
-
-        $query = FoodItem::whereHas('categories', function ($q) use ($allCategoryIds) {
-            $q->whereIn('food_categories.id', $allCategoryIds);
-        })
-        ->where('is_active', true)
-        ->where('is_available', true)
-        ->where('in_stock', true)
-        ->with(['tags', 'categories', 'servingOptions', ...FoodItemFeatureData::RELATIONS]);
-
-        // Filter by restaurant via category
-        if (!empty($filters['restaurant_id'])) {
-            $query->whereHas('categories', function ($q) use ($filters) {
-                $q->where('food_categories.restaurant_id', $filters['restaurant_id']);
-            });
-        }
-
-        // Filter by food type
-        if (!empty($filters['food_type']) && $filters['food_type'] !== 'all') {
-            $query->whereHas('categories', function ($q) use ($filters) {
-                $q->where('food_type', $filters['food_type'])
-                  ->orWhere('food_type', 'all');
-            });
-        }
-
-        if (!empty($filters['min_price'])) {
-            $query->where('sale_price', '>=', $filters['min_price']);
-        }
-
-        if (!empty($filters['max_price'])) {
-            $query->where('sale_price', '<=', $filters['max_price']);
-        }
-
-        if (!empty($filters['tags'])) {
-            $query->whereHas('tags', function ($q) use ($filters) {
-                $q->whereIn('food_tags.id', $filters['tags']);
-            });
-        }
-
-        // Filter by feature variant (e.g. size=Large, spice=Medium)
-        if (!empty($filters['variant_id'])) {
-            $query->whereHas('featureValues', function ($q) use ($filters) {
-                $q->where('variant_id', $filters['variant_id']);
-            });
-        }
-
-        $paginator = $query->orderBy('name')->paginate($perPage, ['*'], 'page', $page);
-
-        return [
-            'items' => collect($paginator->items())->map(function ($item) {
-                return $this->formatFoodItem($item);
-            }),
-            'meta' => [
-                'current_page' => $paginator->currentPage(),
-                'last_page' => $paginator->lastPage(),
-                'total' => $paginator->total(),
-                'per_page' => $paginator->perPage(),
-                'next_page' => $paginator->nextPageUrl(),
-                'prev_page' => $paginator->previousPageUrl(),
-            ]
-        ];
+        $engine = app(\Modules\FoodManagements\Services\CustomerMenuFilters::class);
+        $ids = $engine->categoryIds([$categoryId]);
+        $query = $engine->query($filters)->whereHas('categories', fn ($q) => $q->whereIn('food_categories.id', $ids)->where('food_categories.status', true));
+        return $this->paginateFiltered($query, $filters, $perPage, $page);
     }
 
-    /**
-     * Get food items by tag with filters and pagination
-     */
     public function getFoodItemsByTag(int $tagId, array $filters = [], int $perPage = 20, int $page = 1)
     {
-        $query = FoodItem::whereHas('tags', function ($q) use ($tagId) {
-            $q->where('food_tags.id', $tagId);
-        })
-        ->where('is_active', true)
-        ->where('is_available', true)
-        ->where('in_stock', true)
-        ->with(['tags', 'categories', 'servingOptions', ...FoodItemFeatureData::RELATIONS]);
-
-        // Apply filters
-        if (!empty($filters['food_type']) && $filters['food_type'] !== 'all') {
-            $query->whereHas('categories', function ($q) use ($filters) {
-                $q->where('food_type', $filters['food_type'])
-                  ->orWhere('food_type', 'all');
-            });
-        }
-
-        if (!empty($filters['min_price'])) {
-            $query->where('sale_price', '>=', $filters['min_price']);
-        }
-
-        if (!empty($filters['max_price'])) {
-            $query->where('sale_price', '<=', $filters['max_price']);
-        }
-
-        $paginator = $query->orderBy('name')->paginate($perPage, ['*'], 'page', $page);
-
-        return [
-            'items' => collect($paginator->items())->map(function ($item) {
-                return $this->formatFoodItem($item);
-            }),
-            'meta' => [
-                'current_page' => $paginator->currentPage(),
-                'last_page' => $paginator->lastPage(),
-                'total' => $paginator->total(),
-                'per_page' => $paginator->perPage(),
-                'next_page' => $paginator->nextPageUrl(),
-                'prev_page' => $paginator->previousPageUrl(),
-            ]
-        ];
+        $query = app(\Modules\FoodManagements\Services\CustomerMenuFilters::class)->query($filters)
+            ->whereHas('tags', fn ($q) => $q->where('food_tags.id', $tagId));
+        return $this->paginateFiltered($query, $filters, $perPage, $page);
     }
 
-    /**
-     * Get food items by one or more dietary label ids.
-     */
     public function getFoodItemsByDietaryLabels(array $dietaryLabelIds = [], array $filters = [], int $perPage = 20, int $page = 1)
     {
-        $query = FoodItem::query()
-            ->where('is_active', true)
-            ->where('is_available', true)
-            ->where('in_stock', true)
-            ->with(['tags', 'categories', 'servingOptions', ...FoodItemFeatureData::RELATIONS]);
+        return $this->getFoodItems(array_merge($filters, ['dietary_label_ids' => $dietaryLabelIds]), $perPage, $page);
+    }
 
-        if (!empty($filters['restaurant_id'])) {
-            $query->where('restaurant_id', (int) $filters['restaurant_id']);
-        }
-
-        if (!empty($filters['food_type']) && $filters['food_type'] !== 'all') {
-            $query->whereHas('categories', function ($q) use ($filters) {
-                $q->where('food_type', $filters['food_type'])
-                  ->orWhere('food_type', 'all');
-            });
-        }
-
-        if (!empty($filters['min_price'])) {
-            $query->where('sale_price', '>=', $filters['min_price']);
-        }
-
-        if (!empty($filters['max_price'])) {
-            $query->where('sale_price', '<=', $filters['max_price']);
-        }
-
-        if (!empty($filters['tags'])) {
-            $query->whereHas('tags', function ($q) use ($filters) {
-                $q->whereIn('food_tags.id', $filters['tags']);
-            });
-        }
-
-        if (!empty($dietaryLabelIds)) {
-            $query->where(function ($q) use ($dietaryLabelIds) {
-                foreach ($dietaryLabelIds as $id) {
-                    $q->orWhereJsonContains('dietary_label_ids', (string) $id);
-                }
-            });
-        }
-
-        $paginator = $query->orderBy('name')->paginate($perPage, ['*'], 'page', $page);
-
+    private function paginateFiltered($query, array $filters, int $perPage, int $page): array
+    {
+        $paginator = $query->with(['tags', 'categories', 'servingOptions', ...\Modules\FoodManagements\Services\AllergenNotice::RELATIONS])
+            ->paginate($perPage, ['*'], 'page', $page)->appends(\Illuminate\Support\Arr::except($filters, ['page']));
         return [
-            'items' => collect($paginator->items())->map(function ($item) {
-                return $this->formatFoodItem($item);
-            }),
+            'items' => collect($paginator->items())->map(fn ($item) => $this->formatFoodItem($item)),
             'meta' => [
-                'current_page' => $paginator->currentPage(),
-                'last_page' => $paginator->lastPage(),
-                'total' => $paginator->total(),
-                'per_page' => $paginator->perPage(),
-                'next_page' => $paginator->nextPageUrl(),
-                'prev_page' => $paginator->previousPageUrl(),
-            ]
+                'current_page' => $paginator->currentPage(), 'last_page' => $paginator->lastPage(),
+                'total' => $paginator->total(), 'per_page' => $paginator->perPage(),
+                'next_page' => $paginator->nextPageUrl(), 'prev_page' => $paginator->previousPageUrl(),
+                'applied_filters' => $filters,
+            ],
         ];
     }
 
@@ -246,6 +107,8 @@ class FoodItemRepository
             'id' => $item->id,
             'restaurant_id' => $item->restaurant_id,
             'name' => $item->name,
+            'food_type' => $item->food_type,
+            'from_price' => $item->filter_price === null ? null : (float) $item->filter_price,
             'slug' => $item->slug,
             'description' => $item->description,
             'average_rating' => (float) ($item->average_rating ?? 0),
@@ -253,6 +116,7 @@ class FoodItemRepository
             'tax_percentage' => $item->tax_percentage,
             'dietary_label_ids' => $item->dietary_label_ids ?? [],
             'features' => FoodItemFeatureData::forItem($item, public: true),
+            ...app(\Modules\FoodManagements\Services\AllergenNotice::class)->forItem($item),
             'primary_image' => $galleryImage['url'] ?? $singleImage['url'] ?? '',
             'image' => $item->image ? array_merge($item->image, ['object_type' => 'food_image']) : null,
             'images' => $item->images ?? [],

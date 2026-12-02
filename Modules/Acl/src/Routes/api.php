@@ -5,7 +5,6 @@ use Modules\Acl\Http\Controllers\Api\CustomerAddressApiController;
 use Modules\Acl\Http\Controllers\Api\CustomerAuthApiController;
 use Modules\Acl\Http\Controllers\Api\CustomerMobileAuthApiController;
 use Modules\Acl\Http\Controllers\Api\CustomerSocialAuthApiController;
-use Modules\Acl\Http\Controllers\Api\GuestCheckoutApiController;
 use Modules\Acl\Http\Controllers\Api\CustomerContactController;
 
 /*
@@ -66,20 +65,6 @@ Route::prefix('api/customer')->name('api.customer.')->group(function () {
             Route::delete('/{id}', [CustomerAddressApiController::class, 'destroy'])->whereNumber('id')->name('destroy');
         });
     });
-});
-
-/*
-|--------------------------------------------------------------------------
-| Guest Checkout Routes
-|--------------------------------------------------------------------------
-|
-| Guest token generation for checkout flow
-|
-*/
-
-Route::prefix('api/guest')->name('api.guest.')->group(function () {
-    // Public guest token generation
-    Route::post('/generate-token', [GuestCheckoutApiController::class, 'generateToken'])->name('generate-token');
 });
 
 /*

@@ -63,12 +63,12 @@ class DietaryLabelGrid extends DataGrid
                 'url' => fn ($row) => route('admin.dietarymanagment.labels.edit', $row->id),
             ]);
         }
-        if (bouncer()->hasPermission('admin.dietarymanagment.labels.destroy')) {
-            $this->addAction([
-                'icon' => 'delete', 'title' => 'Delete', 'method' => 'DELETE',
-                'url' => fn ($row) => route('admin.dietarymanagment.labels.destroy', $row->id),
-            ]);
-        }
+        // if (bouncer()->hasPermission('admin.dietarymanagment.labels.destroy')) {
+        //     $this->addAction([
+        //         'icon' => 'delete', 'title' => 'Delete', 'method' => 'DELETE',
+        //         'url' => fn ($row) => route('admin.dietarymanagment.labels.destroy', $row->id),
+        //     ]);
+        // }
     }
 
     public function prepareMassActions()

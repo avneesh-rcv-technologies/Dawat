@@ -14,6 +14,7 @@ use Modules\WebPushNotification\Models\WebPushSubscription;
 use Modules\WebPushNotification\Models\NotificationTemplate;
 use Modules\WebPushNotification\Jobs\SendPushNotificationJob;
 use Modules\WebPushNotification\Services\FirebaseNotificationService;
+use Modules\WebPushNotification\Support\WebPushTemplateCatalog;
 
 class WebPushChannel implements NotificationChannel
 {
@@ -35,6 +36,9 @@ class WebPushChannel implements NotificationChannel
         Log::info('Notification mapping: ', $notificationMapping);
         $template = NotificationTemplate::where('id', $notificationMapping[$this->getName()] ?? 0)
             ->first();
+        if ($template && ! $template->is_active) {
+            return;
+        }
 
         // if (!$template) {
         //     throw new \Exception("Template not found: {$notificationMapping[$this->getName()]}");
@@ -55,6 +59,8 @@ class WebPushChannel implements NotificationChannel
                 } else {
                     $compiled = $template->compile($pushVariables);
                 }
+
+                $inboxContent = WebPushTemplateCatalog::inboxContent($notification, $notificationMapping, $compiled);
 
                 // Get available recipients and their type mappings dynamically
                 $availableRecipients = [];
@@ -193,7 +199,7 @@ class WebPushChannel implements NotificationChannel
                             'type' => get_class($notification),
                             'notifiable_type' => $notifiableType,
                             'notifiable_id' => $notifiableId,
-                            'data' => $compiled['content'],
+                            'data' => $inboxContent,
                         ]);
 
                         // Prepare payload data

@@ -187,23 +187,23 @@ class TransactionGrid extends DataGrid
             },
         ]);
 
-        $this->addColumn([
-            'index' => 'payment_url',
-            'label' => 'Payment Link',
-            'type' => 'string',
-            'searchable' => false,
-            'filterable' => false,
-            'sortable' => false,
-            'closure' => function ($row) {
-                $url = \Modules\Stripe\Services\OrderPaymentLink::activeUrl(
-                    $row->metadata ?? null, $row->type ?? null, $row->status ?? null,
-                    $row->order_status ?? null, $row->order_payment_status ?? null
-                );
-                return $url
-                    ? "<a href='".e($url)."' target='_blank' rel='noopener noreferrer' class='text-blue-600 underline'>Pay Order</a>"
-                    : '—';
-            },
-        ]);
+        // $this->addColumn([
+        //     'index' => 'payment_url',
+        //     'label' => 'Payment Link',
+        //     'type' => 'string',
+        //     'searchable' => false,
+        //     'filterable' => false,
+        //     'sortable' => false,
+        //     'closure' => function ($row) {
+        //         $url = \Modules\Stripe\Services\OrderPaymentLink::activeUrl(
+        //             $row->metadata ?? null, $row->type ?? null, $row->status ?? null,
+        //             $row->order_status ?? null, $row->order_payment_status ?? null
+        //         );
+        //         return $url
+        //             ? "<a href='".e($url)."' target='_blank' rel='noopener noreferrer' class='text-blue-600 underline'>Pay Order</a>"
+        //             : '—';
+        //     },
+        // ]);
 
         $this->addColumn([
             'index' => 'created_at',

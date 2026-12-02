@@ -16,16 +16,18 @@ class RegisterMenuItems
                 'admin.dietarymanagment.labels.index',
                 'admin.dietarymanagment.certifications.index',
             ],
-            'position' => 79,
+            'position' => 60,
             'children' => [
                 [
                     'label' => 'Labels',
+                    'position' => 10,
                     'icon' => 'label',
                     'route' => 'admin.dietarymanagment.labels.index',
                     'permission' => 'admin.dietarymanagment.labels.index',
                 ],
                 [
                     'label' => 'Certifications',
+                    'position' => 20,
                     'icon' => 'verified',
                     'route' => 'admin.dietarymanagment.certifications.index',
                     'permission' => 'admin.dietarymanagment.certifications.index',

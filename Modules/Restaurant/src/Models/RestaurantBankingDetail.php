@@ -2,6 +2,7 @@
 
 namespace Modules\Restaurant\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\Countries\Models\City;
@@ -17,7 +18,12 @@ class RestaurantBankingDetail extends Model
 
     protected $hidden = ['account_number', 'routing_number', 'legacy_city', 'legacy_state'];
 
-    protected $casts = ['account_number' => 'encrypted', 'routing_number' => 'encrypted',
+    protected $casts = [
+        'business_legal_name' => DecodedText::class,
+        'address' => DecodedText::class,
+        'account_holder_name' => DecodedText::class,
+        'doing_business_as' => DecodedText::class,
+        'account_number' => 'encrypted', 'routing_number' => 'encrypted',
         'city_id' => 'integer', 'state_id' => 'integer', 'country_id' => 'integer'];
 
     public function city(): BelongsTo

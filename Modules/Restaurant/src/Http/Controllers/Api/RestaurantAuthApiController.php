@@ -158,129 +158,22 @@ class RestaurantAuthApiController extends Controller
     public function me(Request $request): JsonResponse
     {
         $admin = $request->user('sanctum');
-
-        /*
-        |--------------------------------------------------------------------------
-        | Admin Information
-        |--------------------------------------------------------------------------
-        */
-        $adminInfo = [
-            // 'id' => $admin->id,
-            'name' => $admin->name ?? $admin->full_name ?? null,
-            'email' => $admin->email ?? null,
-            'logo' => $admin->logoUrl() ?? null,
-            'email_verified' => !is_null($admin->email_verified_at),
-        ];
-
-        /*
-        |--------------------------------------------------------------------------
-        | Get Restaurant
-        |--------------------------------------------------------------------------
-        */
-        $restaurant = Restaurant::where('admin_id', $admin->id)
-            ->with([
-                'hours',
-                'holidays',
-                'addresses',
-                'onboardingStatusHistories'
-            ])
-            ->first();
-
-        /*
-        |--------------------------------------------------------------------------
-        | Restaurant Not Found
-        |--------------------------------------------------------------------------
-        */
-        if (!$restaurant) {
-            return response()->json([
-                'success' => true,
-                'message' => 'Restaurant profile not found.',
-                'user' => $adminInfo,
-                'restaurant' => null,
-            ], 200);
+        abort_unless($admin instanceof \Modules\Acl\Models\Admin && $admin->status && $admin->email_verified_at
+            && app(\Modules\Restaurant\Services\RestaurantOwnerRoleResolver::class)->isOwner($admin), 403,
+            'An active, verified restaurant owner account is required.');
+        $filters = $request->validate([
+            'currency' => ['nullable', 'string', 'regex:/^[a-zA-Z]{3}$/'],
+            'restaurant_id' => ['prohibited'],
+        ]);
+        $currency = strtoupper($filters['currency'] ?? (string) fn_get_setting('general.currency', 'USD'));
+        if (! preg_match('/^[A-Z]{3}$/', $currency)) {
+            $currency = 'USD';
         }
+        $restaurant = Restaurant::where('admin_id', $admin->id)->orderBy('id')->firstOrFail();
 
-        /*
-        |--------------------------------------------------------------------------
-        | Gallery
-        |--------------------------------------------------------------------------
-        */
-        $fileService = app(FileService::class);
-
-        $galleryRaw = $fileService->getFiles(
-            'restaurant_gallery',
-            $restaurant->id
-        ) ?: [];
-
-        $gallery = collect($galleryRaw)
-            ->map(function ($img) {
-                return [
-                    'file_id' => is_array($img)
-                        ? ($img['id'] ?? null)
-                        : ($img->id ?? null),
-
-                    'file_link_id' => is_array($img)
-                        ? ($img['file_link_id'] ?? null)
-                        : ($img->file_link_id ?? null),
-
-                    'url' => is_array($img)
-                        ? ($img['url'] ?? null)
-                        : ($img->url ?? null),
-
-                    'filename' => is_array($img)
-                        ? ($img['original_name'] ?? $img['file_name'] ?? null)
-                        : ($img->original_name ?? $img->file_name ?? null),
-
-                    'position' => is_array($img)
-                        ? ($img['position'] ?? null)
-                        : ($img->position ?? null),
-
-                    'created_at' => is_array($img)
-                        ? ($img['created_at'] ?? null)
-                        : ($img->created_at ?? null),
-                ];
-            })
-            ->filter(fn($img) => !empty($img['file_link_id']))
-            ->unique('file_link_id')
-            ->values()
-            ->toArray();
-
-        /*
-        |--------------------------------------------------------------------------
-        | Final Response
-        |--------------------------------------------------------------------------
-        */
-        return response()->json([
-            'success' => true,
-            'message' => 'Welcome to your dashboard.',
-
-            'user' => $adminInfo,
-
-            'restaurant' => $restaurant->makeHidden([
-                'id',
-                'status',
-                'onboarding_status',
-                'approval_status',
-                'status',
-                'approved_by',
-                'approved_at',
-                'admin_id',
-                'created_at',
-                'updated_at',
-            ])->toArray(),
-
-            'status' => [
-                'account_status' => $restaurant->status,
-                'approval_status' => $restaurant->approval_status,
-                'onboarding_status' => $restaurant->onboarding_status?->value
-                    ?? $restaurant->onboarding_status,
-            ],
-
-            'gallery' => $gallery,
-            'logo' => fn_get_image('restaurant', $restaurant->id)['url'] ?? null,
-        ], 200);
+        return response()->json(app(\Modules\Restaurant\Services\RestaurantDashboardService::class)
+            ->profile($restaurant, $currency))->header('Cache-Control', 'private, no-store');
     }
-
 
     public function logout(Request $request): JsonResponse
     {
@@ -318,22 +211,7 @@ class RestaurantAuthApiController extends Controller
 
     private function settingsData(Restaurant $restaurant): array
     {
-        return [
-            'delivery_radius_miles' => $restaurant->delivery_radius_miles,
-            'delivery_cost_per_mile' => $restaurant->delivery_cost_per_mile ?? '0.00',
-            'free_delivery_enabled' => (bool) $restaurant->free_delivery_enabled,
-            'free_delivery_threshold' => $restaurant->free_delivery_threshold,
-            'food_type' => $restaurant->food_type ?? 'all',
-            'is_takeaway' => (bool) ($restaurant->is_takeaway ?? false),
-            'is_delivery' => (bool) ($restaurant->is_delivery ?? false),
-            'is_accepting_orders' => (bool) ($restaurant->is_accepting_orders ?? false),
-            'order_time_limit' => $restaurant->order_time_limit ?? 48,
-            'cancellation_time_limit' => $restaurant->cancellation_time_limit ?? 15,
-            'allow_order_cancellation' => (bool) ($restaurant->allow_order_cancellation ?? false),
-            'cancellable_statuses' => is_array($restaurant->cancellable_statuses)
-                ? $restaurant->cancellable_statuses
-                : (is_string($restaurant->cancellable_statuses) ? json_decode($restaurant->cancellable_statuses, true) : ($restaurant->cancellable_statuses ?? ['P','O','H'])),
-        ];
+        return \Modules\Restaurant\Services\RestaurantProfileData::settings($restaurant);
     }
 
     // Update restaurant details (owner) - name, phone, description, password, image
@@ -348,12 +226,7 @@ class RestaurantAuthApiController extends Controller
                 'min:2',
                 'max:150',
             ],
-            'phone' => [
-                'sometimes',
-                'nullable',
-                'integer',
-                'digits_between:8,16',
-            ],
+            'phone' => ['sometimes', 'nullable', 'string', new \Modules\Core\Rules\PhoneNumber()],
             'description' => [
                 'sometimes',
                 'nullable',
@@ -382,7 +255,7 @@ class RestaurantAuthApiController extends Controller
             'image.file' => 'Please select a valid image file.',
             'description.max' => 'The description may not be greater than 150 characters.',
             'password.min' => 'The password must be at least 8 characters.',
-            'password.max' => 'The password may not be greater than 16 characters.',
+            'password.max' => 'The password may not be greater than 12 characters.',
             'password.confirmed' => 'The password confirmation does not match.',
             'phone.regex' => 'Please enter a valid phone number.',
         ]);

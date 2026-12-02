@@ -157,19 +157,23 @@
                 <div>
                     <label for="partner-signup-password">{{ $authMode === 'reset' ? 'NEW PASSWORD' : 'PASSWORD' }} <span aria-hidden="true">*</span></label>
                     <div class="partner-signup-password">
-                        <input id="partner-signup-password" type="password" name="password" placeholder="***********" autocomplete="{{ $authMode === 'login' ? 'current-password' : 'new-password' }}" @if($authMode !== 'login') minlength="8" maxlength="16" @endif required>
+                        <input id="partner-signup-password" type="password" name="password" placeholder="***********" autocomplete="{{ $authMode === 'login' ? 'current-password' : 'new-password' }}" @if($authMode !== 'login') minlength="{{ \App\Rules\StrongPassword::MIN_LENGTH }}" maxlength="{{ \App\Rules\StrongPassword::MAX_LENGTH }}" pattern="{{ \App\Rules\StrongPassword::HTML_PATTERN }}" title="{{ \App\Rules\StrongPassword::DESCRIPTION }}" @endif required>
                         <button type="button" class="partner-signup-eye" aria-controls="partner-signup-password" aria-label="Show password" aria-pressed="false" data-password-label="password">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="m3 3 18 18"/>
                             </svg>
                         </button>
                     </div>
+                    @if(in_array($authMode, ['signup', 'reset'], true))
+                        <button type="button" data-suggest-password="{{ route('api.website.password-suggestion') }}" style="margin-top:8px;color:#c2470b;font-size:12px;text-decoration:underline;">Suggest strong password</button>
+                        <p data-password-suggestion-status role="status" aria-live="polite" style="margin-top:5px;font-size:12px;"></p>
+                    @endif
                 </div>
                 @if(!$isLogin || $authMode === 'reset')
                 <div>
                     <label for="partner-signup-confirmation">{{ $authMode === 'reset' ? 'CONFIRM NEW PASSWORD' : 'CONFIRM PASSWORD' }} <span aria-hidden="true">*</span></label>
                     <div class="partner-signup-password">
-                        <input id="partner-signup-confirmation" type="password" name="password_confirmation" placeholder="***********" autocomplete="new-password" minlength="8" maxlength="16" required>
+                        <input id="partner-signup-confirmation" type="password" name="password_confirmation" placeholder="***********" autocomplete="new-password" minlength="{{ \App\Rules\StrongPassword::MIN_LENGTH }}" maxlength="{{ \App\Rules\StrongPassword::MAX_LENGTH }}" pattern="{{ \App\Rules\StrongPassword::HTML_PATTERN }}" title="{{ \App\Rules\StrongPassword::DESCRIPTION }}" required>
                         <button type="button" class="partner-signup-eye" aria-controls="partner-signup-confirmation" aria-label="Show confirm password" aria-pressed="false" data-password-label="confirm password">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="m3 3 18 18"/>
@@ -282,6 +286,9 @@
 <script src="{{ asset('js/password-transport.js') }}?v={{ substr(hash_file('sha256', public_path('js/password-transport.js')), 0, 12) }}" defer></script>
 <script src="{{ asset('js/partner-auth.js') }}?v={{ substr(hash_file('sha256', public_path('js/partner-auth.js')), 0, 12) }}" defer></script>
 @else
-<script src="{{ asset('js/partner-signup.js') }}" defer></script>
+<script src="{{ asset('js/partner-signup.js') . '?v=' . filemtime(public_path('js/partner-signup.js')) }}" defer></script>
+@endif
+@if(in_array($authMode, ['signup', 'reset'], true))
+<script src="{{ asset('js/password-suggestion.js') . '?v=' . filemtime(public_path('js/password-suggestion.js')) }}" defer></script>
 @endif
 @endsection

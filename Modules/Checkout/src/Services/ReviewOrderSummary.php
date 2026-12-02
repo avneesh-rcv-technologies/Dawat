@@ -12,6 +12,7 @@ class ReviewOrderSummary
     /** Build from recalculated cart totals, matching the snapshot used at placement. */
     public function build(Cart $cart, Customer $customer, Request $request, string $currency, float $serviceFee = 0): array
     {
+        $allergenSummary = app(\Modules\FoodManagements\Services\AllergenNotice::class)->cartSummary($cart->items);
         $groups = [];
         $items = [];
         foreach ($cart->items as $line) {
@@ -46,6 +47,7 @@ class ReviewOrderSummary
         }
 
         return [
+            'allergen_summary' => $allergenSummary,
             'cart_id' => $cart->id,
             // A preview reference; the actual order number is created at placement.
             'order_ref' => 'ORD-'.str_pad((string) $cart->id, 6, '0', STR_PAD_LEFT),
@@ -53,6 +55,8 @@ class ReviewOrderSummary
             'guest_count' => $customer->number_of_guests,
             'event_guest_count' => $cart->event_guest_count,
             'preferred_delivery_date' => $customer->preferred_delivery_date,
+            'schedule_policy' => $cart->cartable instanceof \Modules\Restaurant\Models\Restaurant
+                ? app(\Modules\Restaurant\Services\OrderAdvanceNotice::class)->policy($cart->cartable) : null,
             'customer' => [
                 'name' => $customer->name,
                 'email' => $customer->email,

@@ -2,6 +2,7 @@
 
 namespace Modules\Acl\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Modules\Orders\Models\Order;
@@ -28,6 +29,9 @@ class SupportMessage extends Model
     ];
 
     protected $casts = [
+        'subject' => DecodedText::class,
+        'name' => DecodedText::class,
+        'message' => DecodedText::class,
         'replied_at' => 'datetime',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',

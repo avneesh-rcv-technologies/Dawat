@@ -10,7 +10,7 @@ use Modules\EmailNotification\Support\SeederEmailView;
 use Modules\Notifications\Models\NotificationChannel;
 use Modules\Notifications\Models\NotificationEvent;
 use Modules\Notifications\Models\NotificationMapping;
-use Modules\WebPushNotification\Models\NotificationTemplate as PushTemplate;
+use Modules\WebPushNotification\Support\WebPushTemplateCatalog;
 
 class DietaryNotificationSeeder extends Seeder
 {
@@ -22,7 +22,7 @@ class DietaryNotificationSeeder extends Seeder
         $pushChannel = NotificationChannel::where('name', 'webpush')->first();
         foreach (DietaryCertificateNotification::EVENTS as $action => $suffix) {
             $class = 'Modules\\DietaryManagment\\Notifications\\DietaryCertificate'.$suffix.'Notification';
-            $notification = new $class();
+            $notification = new $class;
             $label = ucfirst(str_replace('_', ' ', $action));
             $event = NotificationEvent::updateOrCreate(['event_code' => $notification->getEventCode()], [
                 'event_name' => 'Dietary Certificate '.$label,
@@ -45,19 +45,7 @@ class DietaryNotificationSeeder extends Seeder
                 'template_id' => (string) $template->id,
                 'recipients' => ['notify_restaurant' => true, 'notify_admin' => in_array($action, ['submitted', 'resubmitted'], true)],
             ]);
-            $push = PushTemplate::updateOrCreate(['name' => $notification->getEventCode()], [
-                'subject' => 'Dietary certificate '.strtolower($label),
-                'body' => match ($action) {
-                    'submitted' => '{{certificate_name}} for {{restaurant_name}} was submitted and is awaiting review.',
-                    'resubmitted' => '{{certificate_name}} for {{restaurant_name}} was resubmitted and is awaiting a new review.',
-                    'under_review' => '{{certificate_name}} for {{restaurant_name}} is now under review.',
-                    'approved' => '{{certificate_name}} for {{restaurant_name}} was approved.',
-                    'rejected' => '{{certificate_name}} for {{restaurant_name}} was rejected. Feedback: {{admin_notes}}',
-                    'changes_requested' => 'Changes requested for {{certificate_name}} at {{restaurant_name}}. Feedback: {{admin_notes}}',
-                },
-                'variables' => collect($notification->getAvailableVariables())->map(fn ($description, $name) => compact('name', 'description'))->values()->all(),
-                'is_active' => true,
-            ]);
+            $push = WebPushTemplateCatalog::seed($notification->getEventCode());
             if ($pushChannel) {
                 NotificationMapping::firstOrCreate(['event_id' => $event->id, 'channel_id' => $pushChannel->id], [
                     'template_id' => (string) $push->id,

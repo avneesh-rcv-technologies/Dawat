@@ -33,6 +33,7 @@
 
     @php
         $activeTab = $errors->any() ? 'general' : session('tab', 'general');
+        if ($foodItemId && request()->hasAny(['logs_page', 'logs_from', 'logs_to', 'logs_action', 'logs_source', 'logs_per_page'])) $activeTab = 'logs';
         if (in_array($activeTab, ['tags', 'options', 'option_prices'], true)) {
             $activeTab = $foodItemId ? 'categories' : 'general';
         }
@@ -77,6 +78,7 @@
                         </svg>
                         Features
                     </button>
+                    <button type="button" class="tab-btn {{ $activeTab === 'logs' ? 'tab-active' : '' }}" data-tab="logs">Logs</button>
                 @endif
             </div>
         </div>
@@ -354,6 +356,9 @@
                 </div>
             </div>
 
+            <div class="tab-content {{ $activeTab !== 'logs' ? 'hidden' : '' }}" id="tab-logs">
+                @include('restaurant::onboarding.menu.partials.item-logs')
+            </div>
         @endif
 
     </div>

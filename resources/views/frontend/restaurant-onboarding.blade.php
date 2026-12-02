@@ -217,12 +217,12 @@
                                             d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                                     </svg>
                                 </div>
-                                <input id="onboarding-password" type="password" name="password" required minlength="8" maxlength="16" autocomplete="new-password"
+                                <input id="onboarding-password" type="password" name="password" required minlength="{{ \App\Rules\StrongPassword::MIN_LENGTH }}" maxlength="{{ \App\Rules\StrongPassword::MAX_LENGTH }}" pattern="{{ \App\Rules\StrongPassword::HTML_PATTERN }}" title="{{ \App\Rules\StrongPassword::DESCRIPTION }}" autocomplete="new-password"
                                     aria-labelledby="onboarding-password-label" aria-describedby="password-requirements password-error" aria-invalid="false"
                                     class="w-full pl-12 pr-4 py-3.5 bg-white/5 border border-white/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-white/30 focus:border-transparent text-white placeholder-white/40 transition-all duration-200 hover:bg-white/10"
                                     placeholder="••••••••">
                             </div>
-                            <p id="password-requirements" class="mt-2 text-xs text-white/60">Use 8–16 characters with uppercase and lowercase letters, a number, and a special character.</p>
+                            <p id="password-requirements" class="mt-2 text-xs text-white/60">Use 8–12 characters with uppercase and lowercase letters, a number, and a special character.</p>
                             <p id="password-error" class="password-error" aria-live="polite"></p>
                         </div>
 
@@ -239,7 +239,7 @@
                                             d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                                     </svg>
                                 </div>
-                                <input id="onboarding-confirm-password" type="password" name="password_confirmation" required minlength="8" maxlength="16" autocomplete="new-password"
+                                <input id="onboarding-confirm-password" type="password" name="password_confirmation" required minlength="{{ \App\Rules\StrongPassword::MIN_LENGTH }}" maxlength="{{ \App\Rules\StrongPassword::MAX_LENGTH }}" pattern="{{ \App\Rules\StrongPassword::HTML_PATTERN }}" title="{{ \App\Rules\StrongPassword::DESCRIPTION }}" autocomplete="new-password"
                                     aria-labelledby="onboarding-confirm-password-label" aria-describedby="password-confirmation-error" aria-invalid="false"
                                     class="w-full pl-12 pr-4 py-3.5 bg-white/5 border border-white/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-white/30 focus:border-transparent text-white placeholder-white/40 transition-all duration-200 hover:bg-white/10"
                                     placeholder="••••••••">
@@ -433,7 +433,7 @@
     <script src="{{ asset('js/partner-email-check.js') }}" defer></script>
     <script src="{{ asset('js/partner-location.js') }}" defer></script>
     <script src="{{ asset('js/partner-searchable-selects.js') }}" defer></script>
-    <script src="{{ asset('js/restaurant-onboarding.js') }}" defer></script>
+    <script src="{{ asset('js/restaurant-onboarding.js') . '?v=' . filemtime(public_path('js/restaurant-onboarding.js')) }}" defer></script>
     @if (app(\Modules\GeneralSetting\Services\CaptchaSettings::class)->enabled())
         <script src="https://www.google.com/recaptcha/api.js" async defer></script>
     @endif

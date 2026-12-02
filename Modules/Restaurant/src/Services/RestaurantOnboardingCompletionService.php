@@ -37,7 +37,11 @@ class RestaurantOnboardingCompletionService
                     'allow_order_cancellation' => true,
                     // These are the status codes used by the cancellation policy UI.
                     'cancellable_statuses' => ['O', 'P', 'N', 'H'],
+                    'minimum_item_quantity' => RestaurantOrderLimits::DEFAULT_MINIMUM_ITEM_QUANTITY,
+                    'maximum_item_quantity' => $restaurant->maximum_item_quantity ?? RestaurantOrderLimits::MAXIMUM_ITEM_QUANTITY,
                     // Initialize delivery policy without replacing configured values.
+                    'minimum_advance_notice_hours' => $restaurant->minimum_advance_notice_hours
+                        ?? RestaurantDeliveryPolicy::DEFAULT_MINIMUM_ADVANCE_NOTICE_HOURS,
                     'delivery_radius_miles' => $restaurant->delivery_radius_miles ?? 350,
                     'delivery_cost_per_mile' => $restaurant->delivery_cost_per_mile ?? '0.00',
                     'free_delivery_enabled' => $restaurant->free_delivery_enabled ?? false,
@@ -67,7 +71,8 @@ class RestaurantOnboardingCompletionService
                 );
             }
 
-            if (! $previouslyCompleted || $oldStatus !== OnboardingStatus::APPROVED) {
+            // Final onboarding approval is a first-completion event, not a refill approval event.
+            if (! $previouslyCompleted) {
                 $approvedAt = now()->format('Y-m-d H:i:s');
                 DB::afterCommit(function () use ($restaurant, $approvedAt) {
                     app(FinalOnboardingApprovedService::class)->send($restaurant, $approvedAt);

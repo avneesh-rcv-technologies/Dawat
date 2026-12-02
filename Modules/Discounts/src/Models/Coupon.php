@@ -2,6 +2,7 @@
 
 namespace Modules\Discounts\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Modules\Customers\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,6 +25,7 @@ class Coupon extends Model
     ];
 
     protected $casts = [
+        'description' => DecodedText::class,
         'starts_at' => 'datetime',
         'expires_at' => 'datetime',
         'is_active' => 'boolean',
@@ -100,4 +102,5 @@ class Coupon extends Model
         
         return true;
     }
+
 }

@@ -3,13 +3,13 @@
 @section('title', 'Robots.txt')
 
 @section('breadcrumbs')
-@php
-  $breadcrumbs = [
-    ['label' => 'Dashboard', 'url' => route('dashboard.index')],
-    ['label' => 'Robots.txt', 'url' => null],
-  ];
-@endphp
-<x-breadcrumbs :breadcrumbs="$breadcrumbs" :name="'Robots.txt'" />
+    @php
+        $breadcrumbs = [
+            ['label' => 'Dashboard', 'url' => route('dashboard.index')],
+            ['label' => 'Robots.txt'],
+        ];
+    @endphp
+    <x-breadcrumbs :breadcrumbs="$breadcrumbs" name="Robots.txt" />
 @endsection
 
 @section('content')

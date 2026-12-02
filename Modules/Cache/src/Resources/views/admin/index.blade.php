@@ -6,7 +6,7 @@
     @php
         $breadcrumbs = [
             ['label' => __('Dashboard'), 'url' => route('dashboard.index')],
-            ['label' => __('Application Cache'), 'url' => null],
+            ['label' => __('Application Cache')],
         ];
     @endphp
     <x-breadcrumbs :breadcrumbs="$breadcrumbs" :name="__('Application Cache')" />

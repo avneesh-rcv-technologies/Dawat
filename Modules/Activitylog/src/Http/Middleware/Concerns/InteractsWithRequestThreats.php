@@ -57,7 +57,18 @@ trait InteractsWithRequestThreats
 
             if ($this->isRateLimitExceeded($request) && ! $this->isAllowedAdminIp($ipAddress, false) && ! $this->isAllowedAdminRoute($request)) {
                 $reason = 'Too many requests in a short time. Please try again later.';
-                $this->autoBlockIp($ipAddress, $reason, ActivityLogSettings::getInt('block_minutes_on_rate_limit', 60));
+                // Persist before responding; queued writes leave a gap for concurrent requests.
+                try {
+                    self::storeBlockedIpPayload([
+                        'ip_address' => $ipAddress,
+                        'reason' => $reason,
+                        'is_active' => true,
+                        'expires_at' => now()->addMinutes(max(1, ActivityLogSettings::getInt('block_minutes_on_rate_limit', 60))),
+                    ]);
+                } catch (Throwable $e) {
+                    // A persistence failure must not let an already limited request through.
+                    Log::error('Failed to persist rate-limit IP block', ['error' => $e->getMessage()]);
+                }
 
                 return $this->markBlocked(
                     $request,
@@ -285,15 +296,10 @@ trait InteractsWithRequestThreats
     protected function isRateLimitExceeded(Request $request): bool
     {
         $key = sprintf('activitylog:request-rate:%s', $this->resolveClientIp($request));
-        $limit = ActivityLogSettings::getInt('request_throttle_limit', ActivityLogSettings::getInt('max_requests_per_minute', 60));
-        $decay = ActivityLogSettings::getInt('request_throttle_decay', 60);
-        $tooMany = RateLimiter::tooManyAttempts($key, $limit);
+        $limit = max(1, ActivityLogSettings::getInt('max_requests_per_minute', 60));
 
-        if (! $tooMany) {
-            RateLimiter::hit($key, $decay);
-        }
-
-        return $tooMany;
+        // Decide using the increment result so concurrent requests cannot share a free slot.
+        return RateLimiter::hit($key, 60) > $limit;
     }
 
     protected function isPotentialBruteForce(Request $request, Response $response): bool

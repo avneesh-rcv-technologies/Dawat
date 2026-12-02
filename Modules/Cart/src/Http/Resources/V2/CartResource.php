@@ -4,7 +4,9 @@ namespace Modules\Cart\Http\Resources\V2;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Modules\FoodManagements\Services\AllergenNotice;
 use Modules\Restaurant\Models\Restaurant;
+use Modules\Restaurant\Services\RestaurantOrderLimits;
 
 class CartResource extends JsonResource
 {
@@ -14,6 +16,7 @@ class CartResource extends JsonResource
         $couponDiscount = $this->coupon_discount_amount;
 
         return [
+            'allergen_summary' => app(AllergenNotice::class)->cartSummary($this->items),
             'id' => $this->id,
             'session_id' => $this->session_id,
             'restaurant_id' => $this->cartable_id,
@@ -53,6 +56,7 @@ class CartResource extends JsonResource
         return [
             'id' => null, 'session_id' => $sessionId, 'restaurant_id' => $restaurantId,
             'restaurant' => $restaurantId ? self::restaurantSummary($restaurantId) : null,
+            'allergen_summary' => app(AllergenNotice::class)->summary([]),
             'event_guest_count' => null, 'items' => [],
             'line_count' => 0, 'counts' => ['fixed_option_quantity' => 0, 'per_person_selection_count' => 0, 'legacy_line_count' => 0],
             'subtotal_before_discount' => '0.00', 'subtotal' => '0.00', 'tax_amount' => '0.00',
@@ -69,7 +73,7 @@ class CartResource extends JsonResource
     private static function restaurantSummary(int $restaurantId): ?array
     {
         $restaurant = Restaurant::with(['addresses.city', 'addresses.state', 'addresses.country'])->find($restaurantId);
-        if (!$restaurant) {
+        if (! $restaurant) {
             return null;
         }
 
@@ -86,6 +90,8 @@ class CartResource extends JsonResource
         return [
             'id' => $restaurant->id,
             'name' => $restaurant->name,
+            'minimum_item_quantity' => RestaurantOrderLimits::minimum($restaurant),
+            'maximum_item_quantity' => RestaurantOrderLimits::maximum($restaurant),
             'address' => [
                 'address_line_1' => $line1,
                 'address_line_2' => $line2,

@@ -2,6 +2,8 @@
 
 namespace Modules\Core\Services;
 
+use App\Rules\StrongPassword;
+use Illuminate\Support\Facades\Validator;
 use Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -29,6 +31,7 @@ class AuthCustomerService
 
     public function register(array $data): mixed
     {
+        Validator::make($data, ['password' => ['required', 'string', new StrongPassword()]])->validate();
         $hashedPassword = Hash::make($data['password']);
 
         $user = User::create(array_merge($data, ['password' => $hashedPassword, 'user_group_id' =>fn_get_setting('general.user_group')]));

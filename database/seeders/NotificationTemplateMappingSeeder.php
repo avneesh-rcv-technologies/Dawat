@@ -51,8 +51,8 @@ class NotificationTemplateMappingSeeder extends Seeder
             ];
             $byName = [];
             foreach ($active as $channel => $templates) {
-                $byName[$channel] = $templates->groupBy(fn ($template) => $this->normalise($template->name))
-                    ->map(fn ($matches) => $channel === 'email'
+                $byName[$channel] = $templates->groupBy(fn($template) => $this->normalise($template->name))
+                    ->map(fn($matches) => $channel === 'email'
                         ? ($matches->firstWhere('locale', config('app.locale', 'en')) ?? $matches->firstWhere('locale', 'en') ?? $matches->first())
                         : $matches->first());
             }
@@ -62,14 +62,19 @@ class NotificationTemplateMappingSeeder extends Seeder
                 $candidate = new NotificationEvent(['event_code' => $code, 'event_name' => Str::headline($code), 'notification_class' => $class]);
                 if ($this->findTemplate($candidate, $byName['email']) || $this->findTemplate($candidate, $byName['webpush'])) {
                     NotificationEvent::firstOrCreate(['event_code' => $code], [
-                        'event_name' => Str::headline($code), 'notification_class' => $class,
+                        'event_name' => Str::headline($code),
+                        'notification_class' => $class,
                         'event_description' => 'Notification template registration',
                     ]);
                 }
             }
             foreach (NotificationEvent::orderBy('id')->get() as $event) {
                 $notification = $this->instantiate($event->notification_class);
-                try { $matches = $notification && $notification->getEventCode() === $event->event_code; } catch (Throwable) { $matches = false; }
+                try {
+                    $matches = $notification && $notification->getEventCode() === $event->event_code;
+                } catch (Throwable) {
+                    $matches = false;
+                }
                 if (!$matches) {
                     if ($class = $this->classForEventCode($event->event_code)) {
                         $event->update(['notification_class' => $class]);
@@ -81,14 +86,16 @@ class NotificationTemplateMappingSeeder extends Seeder
                     $mapping = NotificationMapping::firstOrNew(['event_id' => $event->id, 'channel_id' => $channel->id]);
                     $template = $catalogs[$name]->firstWhere('id', (int) $mapping->template_id)
                         ?? $this->findTemplate($event, $byName[$name]);
-                    if (!$template) continue; // Do not guess an unrelated template or invent a new delivery channel.
+                    if (!$template)
+                        continue; // Do not guess an unrelated template or invent a new delivery channel.
                     $mapping->template_id = (string) $template->id;
                     if (empty($mapping->recipients)) {
                         $legacy = $mapping->getRawOriginal('custom_config');
-                        for ($i = 0; is_string($legacy) && $i < 2; ++$i) $legacy = json_decode($legacy, true);
+                        for ($i = 0; is_string($legacy) && $i < 2; ++$i)
+                            $legacy = json_decode($legacy, true);
                         $defaults = $this->defaultRecipients($event);
                         $legacy = is_array($legacy) ? array_intersect_key($legacy, $defaults ?? []) : [];
-                        $mapping->recipients = array_replace($defaults ?? [], array_map(fn ($value) => filter_var($value, FILTER_VALIDATE_BOOLEAN), $legacy));
+                        $mapping->recipients = array_replace($defaults ?? [], array_map(fn($value) => filter_var($value, FILTER_VALIDATE_BOOLEAN), $legacy));
                     }
                     if (!$mapping->exists || $mapping->isDirty()) {
                         $mapping->save();
@@ -98,11 +105,15 @@ class NotificationTemplateMappingSeeder extends Seeder
             }
             foreach ($catalogs['webpush'] as $template) {
                 $variables = $template->variables;
-                for ($i = 0; is_string($variables) && $i < 2; ++$i) $variables = json_decode($variables, true);
-                if (is_array($variables) && $variables !== $template->variables) $template->update(['variables' => $variables]);
+                $stored = $template->getRawOriginal('variables');
+                $stored = is_string($stored) ? json_decode($stored, true) : $stored;
+                if ($stored !== $variables) {
+                    $template->update(['variables' => $variables]);
+                }
             }
         });
-        if ($rows) $this->command?->table(['Event', 'Channel', 'Mapped template'], $rows);
+        if ($rows)
+            $this->command?->table(['Event', 'Channel', 'Mapped template'], $rows);
         $this->command?->info('Email and web-push template mappings and recipients synchronized.');
     }
 
@@ -114,7 +125,7 @@ class NotificationTemplateMappingSeeder extends Seeder
 
         $candidates = [$code, $name];
         foreach (self::SUFFIXES as $suffix) {
-            $candidates[] = $code.'_'.$suffix;
+            $candidates[] = $code . '_' . $suffix;
         }
         $candidates[] = $stripped;
         if ($class = $event->notification_class ?: $this->classForEventCode($event->event_code)) {
@@ -137,7 +148,7 @@ class NotificationTemplateMappingSeeder extends Seeder
     private function defaultRecipients(NotificationEvent $event): ?array
     {
         $notification = $this->instantiate($event->notification_class ?: $this->classForEventCode($event->event_code));
-        if (! $notification || ! method_exists($notification, 'getAvailableRecipients')) {
+        if (!$notification || !method_exists($notification, 'getAvailableRecipients')) {
             return null;
         }
 
@@ -148,7 +159,8 @@ class NotificationTemplateMappingSeeder extends Seeder
                 $recipients[$key] = ($types[$key] ?? null) === 'notifiable';
             }
 
-            if ($recipients && !in_array(true, $recipients, true) && isset($recipients['notify_admin'])) $recipients['notify_admin'] = true;
+            if ($recipients && !in_array(true, $recipients, true) && isset($recipients['notify_admin']))
+                $recipients['notify_admin'] = true;
             return $recipients ?: null;
         } catch (Throwable) {
             return null;
@@ -157,16 +169,17 @@ class NotificationTemplateMappingSeeder extends Seeder
 
     private function instantiate(?string $class): ?object
     {
-        if (! $class || ! class_exists($class)) {
+        if (!$class || !class_exists($class)) {
             return null;
         }
 
         try {
             $reflection = new ReflectionClass($class);
-            if (! $reflection->isInstantiable()) {
+            if (!$reflection->isInstantiable()) {
                 return null;
             }
-            if (!$reflection->implementsInterface(Notification::class)) return null;
+            if (!$reflection->implementsInterface(Notification::class))
+                return null;
             return $reflection->newInstanceWithoutConstructor();
         } catch (Throwable) {
             return null;
@@ -181,10 +194,15 @@ class NotificationTemplateMappingSeeder extends Seeder
     {
         if ($this->classesByEventCode === null) {
             $this->classesByEventCode = [];
-            foreach (glob(base_path('Modules/*/src/Notifications/{,*/}*.php'), GLOB_BRACE) ?: [] as $file) {
-                $relative = Str::after($file, base_path('Modules').DIRECTORY_SEPARATOR);
+            // Scan both levels without GLOB_BRACE, which is unavailable on some runtimes.
+            $files = array_merge(
+                glob(base_path('Modules/*/src/Notifications/*.php')) ?: [],
+                glob(base_path('Modules/*/src/Notifications/*/*.php')) ?: [],
+            );
+            foreach ($files as $file) {
+                $relative = Str::after($file, base_path('Modules') . DIRECTORY_SEPARATOR);
                 [$module, $rest] = explode('/src/', str_replace('\\', '/', $relative), 2);
-                $class = 'Modules\\'.$module.'\\'.str_replace(['/', '.php'], ['\\', ''], $rest);
+                $class = 'Modules\\' . $module . '\\' . str_replace(['/', '.php'], ['\\', ''], $rest);
 
                 $notification = $this->instantiate($class);
                 if ($notification && method_exists($notification, 'getEventCode')) {

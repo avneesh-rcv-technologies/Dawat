@@ -2,7 +2,7 @@
 
 namespace Modules\FoodManagements\Models;
 
-use Illuminate\Database\Eloquent\Casts\Attribute;
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
@@ -20,6 +20,7 @@ class FoodOptionGroup extends Model
     ];
 
     protected $casts = [
+        'name' => DecodedText::class,
         'is_required' => 'boolean',
         'min'         => 'integer',
         'max'         => 'integer',
@@ -38,10 +39,4 @@ class FoodOptionGroup extends Model
         );
     }
 
-    protected function name(): Attribute
-    {
-        return Attribute::make(
-            get: fn($value) => decode_html_entities($value)
-        );
-    }
 }

@@ -108,29 +108,29 @@ class MobileCmsGrid extends DataGrid
             ]);
         }
 
-        if (bouncer(\Illuminate\Support\Facades\Auth::getDefaultDriver())->hasPermission('mobileconfiguration.cms.destroy')) {
-            $this->addAction([
-                'icon' => 'delete',
-                'title' => 'Delete',
-                'method' => 'DELETE',
-                'url' => function ($row) {
-                    return route('mobileconfiguration.cms.destroy', $row->id);
-                },
-            ]);
-        }
+        // if (bouncer(\Illuminate\Support\Facades\Auth::getDefaultDriver())->hasPermission('mobileconfiguration.cms.destroy')) {
+        //     $this->addAction([
+        //         'icon' => 'delete',
+        //         'title' => 'Delete',
+        //         'method' => 'DELETE',
+        //         'url' => function ($row) {
+        //             return route('mobileconfiguration.cms.destroy', $row->id);
+        //         },
+        //     ]);
+        // }
     }
 
     public function prepareMassActions()
     {
-        if (bouncer(\Illuminate\Support\Facades\Auth::getDefaultDriver())->hasPermission('mobileconfiguration.cms.bulk-delete')) {
-            $this->addMassAction([
-                'icon' => 'delete',
-                'title' => 'Bulk Delete',
-                'method' => 'POST',
-                'action' => 'text-white bg-red-600',
-                'url' => 'mobileconfiguration.cms.bulk-delete',
-            ]);
-        }
+        // if (bouncer(\Illuminate\Support\Facades\Auth::getDefaultDriver())->hasPermission('mobileconfiguration.cms.bulk-delete')) {
+        //     $this->addMassAction([
+        //         'icon' => 'delete',
+        //         'title' => 'Bulk Delete',
+        //         'method' => 'POST',
+        //         'action' => 'text-white bg-red-600',
+        //         'url' => 'mobileconfiguration.cms.bulk-delete',
+        //     ]);
+        // }
 
         if (bouncer(\Illuminate\Support\Facades\Auth::getDefaultDriver())->hasPermission('mobileconfiguration.cms.toggle-status')) {
             $this->addMassAction([

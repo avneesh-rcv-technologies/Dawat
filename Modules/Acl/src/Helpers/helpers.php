@@ -181,28 +181,24 @@ if (!function_exists('fn_get_usergroups')) {
         return $query->get();
     }
 
-    if (! function_exists('decode_html_entities')) {
-    function decode_html_entities($value)
-    {
-        $decoded = html_entity_decode(
-                $value,
-                ENT_QUOTES | ENT_HTML5,
-                'UTF-8'
-            );
-        return $decoded;
-    }
-
-    // get payment method codeby id
-    if (! function_exists('fn_get_payment_method_code')) {
-        function fn_get_payment_method_code($paymentMethodId)
-        {
-            $configuration = \Modules\Payments\Models\PaymentConfiguration::with('method')->find($paymentMethodId);
-            if ($configuration?->method) return $configuration->method->code;
-            $paymentMethod = \Modules\Payments\Models\PaymentMethod::find($paymentMethodId);
-            return $paymentMethod ? $paymentMethod->code : null;
-        }
-    }
-
 }
 
+if (! function_exists('decode_html_entities')) {
+    function decode_html_entities($value)
+    {
+        return is_string($value)
+            ? html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8')
+            : $value;
+    }
+}
+
+// Get the payment method code by configuration or method id.
+if (! function_exists('fn_get_payment_method_code')) {
+    function fn_get_payment_method_code($paymentMethodId)
+    {
+        $configuration = \Modules\Payments\Models\PaymentConfiguration::with('method')->find($paymentMethodId);
+        if ($configuration?->method) return $configuration->method->code;
+        $paymentMethod = \Modules\Payments\Models\PaymentMethod::find($paymentMethodId);
+        return $paymentMethod ? $paymentMethod->code : null;
+    }
 }

@@ -34,7 +34,7 @@
     @endif
 
     @if ($item)
-        <div class="menu-toolbar"><a href="{{ $menu->route('items.show', ['id' => $item->id]) }}" class="menu-btn menu-btn-ghost">View food item</a></div>
+        <div class="menu-toolbar"><a href="{{ $menu->route('items.show', ['id' => $item->id]) }}" class="menu-btn menu-btn-ghost">View food item</a><a href="#food-item-logs" class="menu-btn menu-btn-ghost">Logs</a></div>
     @endif
 
     <form id="food-item-general" method="POST" enctype="multipart/form-data" class="menu-form"
@@ -258,6 +258,10 @@
             <button type="submit" class="menu-btn">{{ $item ? 'Update food item' : 'Save food item' }}</button>
         </div>
     </form>
+
+    @if($item)
+        @include('restaurant::onboarding.menu.partials.item-logs')
+    @endif
 
     <template id="serving-option-template">
         @include('foodmanagements::food_items.partials.serving-option', ['index' => '__INDEX__', 'option' => ['is_available' => true], 'servingConfig' => $servingConfig])

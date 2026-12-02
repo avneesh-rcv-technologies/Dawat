@@ -2,12 +2,16 @@
 
 namespace Modules\FoodManagements\Models;
 
-use Illuminate\Database\Eloquent\Casts\Attribute;
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class FoodTag extends Model
 {
+    protected $casts = [
+        'name' => DecodedText::class,
+    ];
+
     use HasFactory;
 
     protected $table = 'food_tags';
@@ -24,12 +28,4 @@ class FoodTag extends Model
             'food_item_tags'
         );
     }
-    protected function name(): Attribute
-    {
-        return Attribute::make(
-            get: fn($value) => decode_html_entities($value)
-        );
-    }
-
-
 }

@@ -108,27 +108,27 @@ class Template extends DataGrid
      */
     public function prepareActions()
     {
-        if (bouncer(\Illuminate\Support\Facades\Auth::getDefaultDriver())->hasPermission('notification.email.templates.edit')) {
-            $this->addAction([
-                'icon' => 'edit',
-                'title' => 'Update Template',
-                'method' => 'GET',
-                'url' => function ($row) {
-                    return route('notification.email.templates.edit', $row->id);
-                },
-            ]);
-        }
+        // if (bouncer(\Illuminate\Support\Facades\Auth::getDefaultDriver())->hasPermission('notification.email.templates.edit')) {
+        //     $this->addAction([
+        //         'icon' => 'edit',
+        //         'title' => 'Update Template',
+        //         'method' => 'GET',
+        //         'url' => function ($row) {
+        //             return route('notification.email.templates.edit', $row->id);
+        //         },
+        //     ]);
+        // }
 
-        if (bouncer(\Illuminate\Support\Facades\Auth::getDefaultDriver())->hasPermission('notification.email.templates.destroy')) {
-            $this->addAction([
-                'icon' => 'delete',
-                'title' => 'Delete',
-                'method' => 'DELETE',
-                'url' => function ($row) {
-                    return route('notification.email.templates.destroy', $row->id);
-                },
-            ]);
-        }
+        // if (bouncer(\Illuminate\Support\Facades\Auth::getDefaultDriver())->hasPermission('notification.email.templates.destroy')) {
+        //     $this->addAction([
+        //         'icon' => 'delete',
+        //         'title' => 'Delete',
+        //         'method' => 'DELETE',
+        //         'url' => function ($row) {
+        //             return route('notification.email.templates.destroy', $row->id);
+        //         },
+        //     ]);
+        // }
     }
 
     /**
@@ -138,14 +138,14 @@ class Template extends DataGrid
      */
     public function prepareMassActions()
     {
-        if (bouncer(\Illuminate\Support\Facades\Auth::getDefaultDriver())->hasPermission('notification.email.templates.create')) {
-            $this->addMassAction([
-                'icon' => 'add',
-                'title' => 'Create Template',
-                'method' => 'GET',
-                'action' => 'text-amber-100 bg-primary-100',
-                'url' => 'notification.email.templates.create',
-            ]);
-        }
+        // if (bouncer(\Illuminate\Support\Facades\Auth::getDefaultDriver())->hasPermission('notification.email.templates.create')) {
+        //     $this->addMassAction([
+        //         'icon' => 'add',
+        //         'title' => 'Create Template',
+        //         'method' => 'GET',
+        //         'action' => 'text-amber-100 bg-primary-100',
+        //         'url' => 'notification.email.templates.create',
+        //     ]);
+        // }
     }
 }

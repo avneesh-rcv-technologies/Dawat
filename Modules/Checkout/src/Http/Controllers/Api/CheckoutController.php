@@ -27,15 +27,27 @@ class CheckoutController extends Controller
         // $this->middleware('auth:sanctum,customer');
     }
 
+    public function schedulePolicy(Request $request): JsonResponse
+    {
+        $data = $request->validate(['restaurant_id' => 'required|integer|min:1']);
+        $restaurant = \Modules\Restaurant\Models\Restaurant::where('status', 'active')
+            ->where('onboarding_status', 'approved')->where('approval_status', 'approved')
+            ->findOrFail($data['restaurant_id']);
+        return response()->json([
+            'success' => true,
+            'data' => app(\Modules\Restaurant\Services\OrderAdvanceNotice::class)->policy($restaurant),
+        ])->header('Cache-Control', 'no-store');
+    }
+
     // POST /api/checkout/save-delivery-details
     public function saveDeliveryDetails(Request $request): JsonResponse
     {
         try {
             $validated = $request->validate([
-                'preferred_delivery_date' => 'required|date',
+                'preferred_delivery_date' => 'required|date_format:Y-m-d',
                 'preferred_delivery_time' => 'required|date_format:h:i A',
-                'number_of_guests'        => 'required|integer|min:1',
-                'phone'                   => 'nullable|string|max:20',
+                'number_of_guests'        => 'nullable|integer|min:1',
+                'phone'                   => ['nullable', 'string', new \Modules\Core\Rules\PhoneNumber()],
                 'restaurant_id'           => 'bail|required|integer|min:1|exists:restaurants,id',
                 'saved_address_id'        => 'nullable|integer|exists:addresses,id',
                 'is_default'              => 'nullable|boolean', 
@@ -53,12 +65,18 @@ class CheckoutController extends Controller
             ]);
 
             $customer         = Auth::guard('customer')->user();
-            $deliveryDateTime = $validated['preferred_delivery_date'] . ' ' . $validated['preferred_delivery_time'];
+            $schedule = app(\Modules\Restaurant\Services\OrderAdvanceNotice::class)->parseSelection($validated['preferred_delivery_date'], $validated['preferred_delivery_time']);
+            $deliveryDateTime = $schedule->format('Y-m-d H:i:s');
 
 
             if (!$customer) {
                 return response()->json(['success' => false, 'message' => 'Authentication required'], 401);
             }
+
+            $validated += ['number_of_guests' => $customer->number_of_guests];
+
+            $restaurant = \Modules\Restaurant\Models\Restaurant::findOrFail($validated['restaurant_id']);
+            app(\Modules\Restaurant\Services\OrderAdvanceNotice::class)->assertAllowed($restaurant, $schedule, true);
 
             $deliveryCarts = DB::transaction(function () use ($customer, $validated, $deliveryDateTime) {
                 \Modules\Acl\Models\Customer::whereKey($customer->id)->lockForUpdate()->firstOrFail();
@@ -139,20 +157,26 @@ class CheckoutController extends Controller
     {
         try {
             $validated = $request->validate([
-                'preferred_delivery_date' => 'required|date',
+                'preferred_delivery_date' => 'required|date_format:Y-m-d',
                 'preferred_delivery_time' => 'required|date_format:h:i A',
-                'number_of_guests'        => 'required|integer|min:1',
-                'phone'                   => 'nullable|string|max:20',
+                'number_of_guests'        => 'nullable|integer|min:1',
+                'phone'                   => ['nullable', 'string', new \Modules\Core\Rules\PhoneNumber()],
                 'restaurant_id'           => 'bail|required|integer|min:1|exists:restaurants,id',
             ]);
 
             $customer         = Auth::guard('customer')->user();
-            $deliveryDateTime = $validated['preferred_delivery_date'] . ' ' . $validated['preferred_delivery_time'];
+            $schedule = app(\Modules\Restaurant\Services\OrderAdvanceNotice::class)->parseSelection($validated['preferred_delivery_date'], $validated['preferred_delivery_time']);
+            $deliveryDateTime = $schedule->format('Y-m-d H:i:s');
 
             // Verify customer is authenticated via token
             if (!$customer) {
                 return response()->json(['success' => false, 'message' => 'Authentication required'], 401);
             }
+
+            $validated += ['number_of_guests' => $customer->number_of_guests];
+
+            $restaurant = \Modules\Restaurant\Models\Restaurant::findOrFail($validated['restaurant_id']);
+            app(\Modules\Restaurant\Services\OrderAdvanceNotice::class)->assertAllowed($restaurant, $schedule, true);
 
             // Save pickup details (works for both guest and authenticated users)
             $customer->update([
@@ -496,24 +520,28 @@ class CheckoutController extends Controller
     {
         try {
             $paymentMethods = PaymentConfiguration::with('method')
-                ->where('is_active', true)
+                ->orderBy('id')
                 ->get()
                 ->map(function ($config) {
+                    $available = (bool) $config->is_active && $config->method !== null;
+                    $name = trim($config->merchant_name ?? '') ?: ($config->method?->name ?: 'Payment method');
                     return [
-                        // 'id' => $config->id,
                         'id' => $config->id,
                         'payment_method_id' => $config->payment_method_id,
-                        'name' => $config->merchant_name,
-                        'is_active' => (bool) $config->is_active,
+                        'name' => $available ? $name : 'Unavailable',
+                        'configured_name' => $name,
+                        'is_active' => $available,
+                        'disabled' => !$available,
+                        'availability' => $available ? 'available' : 'unavailable',
                     ];
                 });
 
             return response()->json([
                 'success' => true,
                 'data'    => ['payment_methods' => $paymentMethods],
-            ]);
+            ])->header('Cache-Control', 'private, no-store');
         } catch (Exception $e) {
-            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+            return response()->json(['success' => false, 'message' => 'Unable to retrieve payment methods. Please try again.'], 500);
         }
     }
 
@@ -521,15 +549,24 @@ class CheckoutController extends Controller
     public function setPaymentMethod(Request $request): JsonResponse
     {
         try {
-            $validated = $request->validate(['payment_method' => 'required|string']);
+            $validated = $request->validate(['payment_method' => 'required|integer']);
+            $available = PaymentConfiguration::whereKey($validated['payment_method'])
+                ->where('is_active', true)->whereHas('method')->exists();
+            if (!$available) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'payment_method' => 'This payment method is unavailable. Please select another payment method.',
+                ]);
+            }
 
             return response()->json([
                 'success' => true,
                 'message' => 'Payment method set',
-                'data'    => ['payment_method' => $validated['payment_method']],
+                'data'    => ['payment_method' => (int) $validated['payment_method']],
             ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage(), 'errors' => $e->errors()], 422);
         } catch (Exception $e) {
-            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+            return response()->json(['success' => false, 'message' => 'Unable to select the payment method. Please try again.'], 500);
         }
     }
     // GET /api/checkout/review-order?restaurant_id=1
@@ -668,19 +705,27 @@ class CheckoutController extends Controller
     public function placeOrder(Request $request): JsonResponse
     {
         try {
+            $customer = Auth::guard('customer')->user();
+            if (!$customer) {
+                return response()->json(['success' => false, 'message' => 'Authentication required'], 401);
+            }
+            if ($customer->is_guest) {
+                return response()->json([
+                    'success' => false,
+                    'code' => 'GUEST_CHECKOUT_NOT_ALLOWED',
+                    'message' => 'Please sign in or create an account to place an order.',
+                ], 403);
+            }
+
             $validated = $request->validate([
                 'restaurant_id'  => 'required|integer|exists:restaurants,id',
                 // 'payment_method' => 'required|string',
                 'payment_method' => 'required|integer|exists:payment_configurations,id',
+            ], [
+                'payment_method.exists' => 'The selected payment method is no longer available. Please select another payment method.',
             ]);
 
-        log::info('Placing order for restaurant_id: ' . $validated['restaurant_id'] . ' with payment_method: ' . $validated['payment_method']);
-            $customer  = Auth::guard('customer')->user();
-
-            // Verify customer is authenticated via token
-            if (!$customer) {
-                return response()->json(['success' => false, 'message' => 'Authentication required'], 401);
-            }
+            Log::info('Placing order for restaurant_id: ' . $validated['restaurant_id'] . ' with payment_method: ' . $validated['payment_method']);
 
             $deliveryMethod = $customer->guest_method;
 
@@ -688,7 +733,7 @@ class CheckoutController extends Controller
                 return response()->json(['success' => false, 'message' => 'Save delivery or pickup details first'], 400);
             }
 
-            // Place order (works for both authenticated and guest)
+            // Only registered customers may place pickup or delivery orders.
             $order = $this->orderPlacementService->placeOrder($customer, [
                 'shipping_method' => $deliveryMethod === 'Delivery' ? 'delivery' : 'takeaway',
                 'payment_method'  => $validated['payment_method'],

@@ -902,8 +902,12 @@
                     </div>
                 </div>
 
-                <!-- Need a help? Support Card -->
-                <a href="mailto:support@dawat.com?subject={{ rawurlencode('Banking Information Assistance') }}" class="bank-support-card-link">
+                <!-- Need help? Support Card -->
+                @php
+                    $onboardingSupportEmail = \Modules\EmailNotification\Support\SupportContact::email();
+                @endphp
+                @if($onboardingSupportEmail !== '')
+                <a href="mailto:{{ $onboardingSupportEmail }}?subject={{ rawurlencode('Banking Information Assistance') }}" class="bank-support-card-link">
                     <div class="bank-support-left">
                         <div aria-hidden="true">
                             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F97316" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -912,8 +916,8 @@
                             </svg>
                         </div>
                         <div>
-                            <h4 class="bank-support-title">Need a help?</h4>
-                            <p class="bank-support-sub">Chat with our partner support team.</p>
+                            <h4 class="bank-support-title">Need help?</h4>
+                            <p class="bank-support-sub">Email our partner support team.</p>
                         </div>
                     </div>
                     <div aria-hidden="true">
@@ -923,6 +927,7 @@
                         </svg>
                     </div>
                 </a>
+                @endif
 
                 <!-- CTA Actions -->
                 <div class="bank-actions-row">

@@ -10,7 +10,7 @@ class RegisterPaymentSettings
     {
         $event->register([
             'category_code' => "general",
-            'title' => 'Payment Methods',
+            'title' => 'Payments',
             'description' => 'Set up payment gateways like PayPal, Stripe, and others.',
             'route' => route('admin.payment_methods.index'),
             'icon' => 'payments',

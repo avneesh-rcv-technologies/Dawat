@@ -3,7 +3,6 @@
 namespace Modules\Acl\Http\Controllers;
 
 use App\Rules\StrongPassword;
-use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\Support\Str;
 use Illuminate\Http\Request;
 use Modules\Acl\Models\Admin;
@@ -189,7 +188,7 @@ class AdminAuthController extends Controller
         $data = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:admins',
-            'password' => ['required', 'string', 'confirmed', PasswordRule::defaults()],
+            'password' => ['required', 'string', 'confirmed', new StrongPassword()],
         ]);
 
         $user = Admin::create([

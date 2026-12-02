@@ -8,9 +8,36 @@ use Modules\Orders\Models\OrderItem;
 
 class OrderPresentationService
 {
+    public function estimatedTravelMinutes(Order $order): ?int
+    {
+        if ($order->order_type !== 'delivery') {
+            return null;
+        }
+        $snapshot = $order->schedule_policy_snapshot;
+        if (isset($snapshot['travel_minutes'])) {
+            return max(0, (int) $snapshot['travel_minutes']);
+        }
+        // Older orders stored preparation + travel together. Only zero distance
+        // lets us recover travel without guessing the historical preparation time.
+        return $order->delivery_distance_miles !== null && (float) $order->delivery_distance_miles === 0.0 ? 0 : null;
+    }
+
+    public function statusHistory(Order $order): array
+    {
+        return $order->statusHistories->map(fn ($history) => [
+            'id' => $history->id,
+            'old_status' => $history->old_status,
+            'new_status' => $history->new_status,
+            'status_name' => \Modules\Orders\Enums\OrderStatus::fromCode($history->new_status)?->label() ?? $history->new_status,
+            'reason' => $history->reason,
+            'created_at' => $history->created_at?->toIso8601String(),
+        ])->all();
+    }
+
     public function item(OrderItem $item): array
     {
         return [
+            ...app(\Modules\FoodManagements\Services\AllergenNotice::class)->forOrderItem($item),
             'id' => $item->id, 'item_id' => $item->item_id, 'item_type' => $item->item_type,
             'name' => $item->item_name, 'item_name' => $item->item_name,
             'average_rating' => $item->item instanceof FoodItem ? (float) ($item->item->average_rating ?? 0) : null,
@@ -41,9 +68,27 @@ class OrderPresentationService
         ];
     }
 
+    public function notices(Order $order): array
+    {
+        $snapshot = $order->schedule_policy_snapshot;
+        $notice = app(\Modules\FoodManagements\Services\AllergenNotice::class);
+
+        return [
+            'schedule_policy_snapshot' => $snapshot,
+            'estimated_ready_time' => $snapshot['estimated_ready_time'] ?? null,
+            'estimated_travel_minutes' => $this->estimatedTravelMinutes($order),
+            'preparation_starts_at' => $snapshot['preparation_starts_at'] ?? null,
+            'minimum_advance_notice_hours' => $snapshot['minimum_advance_notice_hours'] ?? null,
+            'advance_notice_message' => $snapshot['advance_notice_message'] ?? 'Advance-notice policy was not recorded for this order.',
+            'allergen_summary' => $order->allergen_summary_snapshot
+                ?? $notice->summary($order->items->map(fn ($line) => $notice->forOrderItem($line))),
+        ];
+    }
+
     public function metadata(Order $order): array
     {
         return [
+            ...$this->notices($order),
             'currency_code' => $order->currency, 'event_guest_count' => $order->event_guest_count,
             'delivery_distance_miles' => $order->delivery_distance_miles,
             'estimated_delivery_minutes' => $order->estimated_delivery_minutes,

@@ -3,11 +3,13 @@
 namespace Modules\KYC\Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Modules\EmailNotification\Models\NotificationTemplate as EmailTemplate;
 use Modules\EmailNotification\Support\SeederEmailView;
+use Modules\KYC\Notifications\KycMessageNotification;
 use Modules\Notifications\Models\NotificationChannel;
 use Modules\Notifications\Models\NotificationEvent;
 use Modules\Notifications\Models\NotificationMapping;
-use Modules\EmailNotification\Models\NotificationTemplate as EmailTemplate;
+use Modules\WebPushNotification\Support\WebPushTemplateCatalog;
 
 class KycMessageNotificationSeeder extends Seeder
 {
@@ -16,13 +18,14 @@ class KycMessageNotificationSeeder extends Seeder
         $emailChannel = NotificationChannel::where('name', 'email')->first();
         if (! $emailChannel) {
             $this->command->warn('KycMessageNotificationSeeder skipped: email channel not found.');
+
             return;
         }
 
         $event = NotificationEvent::updateOrCreate(
             ['event_code' => 'kyc_message'],
             [
-                'notification_class' => \Modules\KYC\Notifications\KycMessageNotification::class,
+                'notification_class' => KycMessageNotification::class,
                 'event_name' => 'KYC Message',
                 'event_description' => 'Notification sent when a new message is posted on a restaurant owner KYC submission.',
             ]
@@ -44,14 +47,7 @@ class KycMessageNotificationSeeder extends Seeder
         if (class_exists($webPushModel)) {
             $webPushChannel = NotificationChannel::where('name', 'webpush')->first();
             if ($webPushChannel) {
-                $webPushTemplate = $webPushModel::updateOrCreate(
-                    ['name' => 'KYC Message Notification'],
-                    [
-                        'subject' => 'New message on your KYC submission',
-                        'body' => 'You have a new message for {{kyc_type_name}}.',
-                        'is_active' => true,
-                    ]
-                );
+                $webPushTemplate = WebPushTemplateCatalog::seed('KYC Message Notification');
 
                 NotificationMapping::updateOrCreate(
                     ['event_id' => $event->id, 'channel_id' => $webPushChannel->id],

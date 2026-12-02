@@ -10,6 +10,7 @@ use Modules\Cart\Models\Cart;
 use Modules\Cart\Models\CartItem;
 use Modules\FoodManagements\Models\FoodItem;
 use Modules\Restaurant\Models\Restaurant;
+use Modules\Restaurant\Services\RestaurantOrderLimits;
 
 class CartV2Service
 {
@@ -103,13 +104,15 @@ class CartV2Service
             if ($line) {
                 // A per-person add selects the guests once; retrying must not multiply them.
                 $quantity = $option->serve_type === 'per_person' ? 1 : $line->quantity + $data['quantity'];
-                if ($quantity > config('cart.max_quantity_per_item', 100)) {
-                    $limit = config('cart.max_quantity_per_item', 100);
+                if ($quantity > config('cart.max_quantity_per_item', 1000000)) {
+                    $limit = config('cart.max_quantity_per_item', 1000000);
                     throw ValidationException::withMessages(['quantity' => "You already have {$line->quantity} of this selection in your cart. You can order up to $limit in total. Please reduce the quantity."]);
                 }
                 $attributes = $this->pricing->calculate($food, $option, $quantity, $data['guest_count'] ?? null);
+                RestaurantOrderLimits::assertQuantity($restaurant, $quantity, $attributes['guest_count'], $option->serve_type === 'per_person');
                 $line->update($attributes);
             } else {
+                RestaurantOrderLimits::assertQuantity($restaurant, (int) $data['quantity'], $attributes['guest_count'], $option->serve_type === 'per_person');
                 if ($cart->items()->count() >= config('cart.max_items_per_cart', 50)) {
                     $limit = config('cart.max_items_per_cart', 50);
                     throw ValidationException::withMessages(['item_id' => "Your cart can hold up to $limit different selections. Please remove an item before adding another."]);
@@ -173,13 +176,14 @@ class CartV2Service
             [$restaurant, $food, $option] = $this->resolveSelection($cart->cartable_id, $line->item_id, $optionId);
             $perPerson = $option->serve_type === 'per_person';
             $quantity = array_key_exists('quantity', $data) ? (int) $data['quantity'] : ($perPerson ? 1 : $line->quantity);
-            if ($quantity < 1 || $quantity > config('cart.max_quantity_per_item', 100)) {
-                $limit = config('cart.max_quantity_per_item', 100);
+            if ($quantity < 1 || $quantity > config('cart.max_quantity_per_item', 1000000)) {
+                $limit = config('cart.max_quantity_per_item', 1000000);
                 throw ValidationException::withMessages(['quantity' => "Please choose a quantity between 1 and $limit, or remove this item from your cart."]);
             }
             $guests = array_key_exists('guest_count', $data) ? $data['guest_count']
                 : ($perPerson && $line->serve_type === 'per_person' ? $line->guest_count : null);
             $attributes = $this->pricing->calculate($food, $option, $quantity, $guests);
+            RestaurantOrderLimits::assertQuantity($restaurant, $quantity, $guests, $perPerson);
             $note = array_key_exists('note', $data) ? $data['note'] : ($line->note ?? $line->special_instructions);
 
             $duplicate = $cart->items()->where('id', '!=', $line->id)

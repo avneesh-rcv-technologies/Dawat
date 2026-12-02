@@ -2,6 +2,7 @@
 
 namespace Modules\Restaurant\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
@@ -19,6 +20,7 @@ class RestaurantHoliday extends Model
     ];
 
     protected $casts = [
+        'reason' => DecodedText::class,
         'date' => 'date',
         'is_closed' => 'boolean',
     ];
@@ -31,4 +33,5 @@ class RestaurantHoliday extends Model
     {
         return $this->belongsTo(Restaurant::class);
     }
+
 }

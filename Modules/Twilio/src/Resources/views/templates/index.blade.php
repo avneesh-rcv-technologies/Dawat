@@ -3,15 +3,13 @@
 @section('title', 'SMS Templates')
 
 @section('breadcrumbs')
-@php
-$title = 'SMS Templates';
-$breadcrumbs = [
-['label' => 'Dashboard', 'url' => route('dashboard.index')],
-['label' => $title],
-];
-@endphp
-
-<x-breadcrumbs :breadcrumbs="$breadcrumbs" :name="$title" />
+    @php
+        $breadcrumbs = [
+            ['label' => 'Dashboard', 'url' => route('dashboard.index')],
+            ['label' => 'SMS Templates'],
+        ];
+    @endphp
+    <x-breadcrumbs :breadcrumbs="$breadcrumbs" name="SMS Templates" />
 @endsection
 
 @section('content')

@@ -3,19 +3,19 @@
 namespace Modules\Restaurant\Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use Modules\EmailNotification\Support\SeederEmailView;
 use Modules\EmailNotification\Models\NotificationTemplate as EmailTemplate;
+use Modules\EmailNotification\Support\SeederEmailView;
 use Modules\Notifications\Models\NotificationChannel;
 use Modules\Notifications\Models\NotificationEvent;
 use Modules\Notifications\Models\NotificationMapping;
 use Modules\Restaurant\Notifications\OnboardingRefillRequestedNotification;
-use Modules\WebPushNotification\Models\NotificationTemplate as WebPushTemplate;
+use Modules\WebPushNotification\Support\WebPushTemplateCatalog;
 
 class OnboardingRefillRequestedNotificationSeeder extends Seeder
 {
     public function run(): void
     {
-        $notification = new OnboardingRefillRequestedNotification();
+        $notification = new OnboardingRefillRequestedNotification;
         $code = $notification->getEventCode();
         $event = NotificationEvent::updateOrCreate(['event_code' => $code], [
             'event_name' => 'Onboarding Step Alert - Refill Requested',
@@ -26,13 +26,7 @@ class OnboardingRefillRequestedNotificationSeeder extends Seeder
             'subject' => 'Corrections requested: {{step_name}} — Dawat',
             'content' => $this->template(), 'status' => true, 'locale' => 'en',
         ]);
-        $push = WebPushTemplate::updateOrCreate(['name' => $code], [
-            'subject' => 'Onboarding Step Alert - Refill Requested',
-            'body' => '{{step_name}}: refill requested for {{document_name}}. Reason: {{reason}}. Update and resubmit for review.',
-            'variables' => collect($notification->getAvailableVariables())
-                ->map(fn ($description, $name) => compact('name', 'description'))->values()->all(),
-            'is_active' => true,
-        ]);
+        $push = WebPushTemplateCatalog::seed($code);
         foreach (['email' => $email, 'webpush' => $push] as $name => $template) {
             $channel = NotificationChannel::where('name', $name)->first();
             if ($channel) {

@@ -30,10 +30,12 @@
                 $definition = $servingConfig['fields'][$field];
                 $visible = in_array($field, $typeConfig['enabled_fields'] ?? [], true);
                 $isRequired = $visible && in_array($field, $typeConfig['required_fields'] ?? [], true);
+                $isMoney = in_array($field, ['price', 'discount_price'], true);
             @endphp
             <div data-serving-field="{{ $field }}" @if (!$visible) hidden @endif>
                 <label class="form-label" for="serving_{{ $index }}_{{ $field }}">
                     <span data-serving-caption="{{ $field }}">{{ $typeConfig['field_labels'][$field] ?? $definition['label'] }}</span>
+                    @if ($isMoney)<span class="sr-only">(US dollars)</span>@endif
                     <span class="text-red-500" data-required-marker @if (!$isRequired) hidden @endif>*</span>
                 </label>
                 @if ($definition['input'] === 'select')
@@ -47,8 +49,13 @@
                         @endforeach
                     </select>
                 @else
+                    @if ($isMoney)
+                        <div class="relative">
+                            <span aria-hidden="true" class="pointer-events-none text-gray-500" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%);">$</span>
+                    @endif
                     <input id="serving_{{ $index }}_{{ $field }}" name="serving_options[{{ $index }}][{{ $field }}]"
                         type="{{ $definition['input'] }}" value="{{ $option[$field] ?? '' }}" placeholder="{{ $definition['placeholder'] ?? '' }}" class="input-field"
+                        @if ($isMoney) style="padding-left: 30px;" @endif
                         data-serving-input="{{ $field }}" aria-describedby="serving_{{ $index }}_{{ $field }}_help" @required($isRequired) @disabled(!$visible)
                         @foreach (['min', 'max', 'step'] as $attribute)
                             @if (isset($definition[$attribute])) {{ $attribute }}="{{ $definition[$attribute] }}" @endif
@@ -56,6 +63,7 @@
                         @foreach ($definition['validation'] as $rule)
                             @if ($definition['input'] === 'text' && str_starts_with($rule, 'max:')) maxlength="{{ substr($rule, 4) }}" @endif
                         @endforeach>
+                    @if ($isMoney)</div>@endif
                 @endif
                 <p id="serving_{{ $index }}_{{ $field }}_help" class="mt-1 text-xs text-gray-500" data-field-help="{{ $field }}">{{ $typeConfig['field_help'][$field] ?? $definition['help'] }}</p>
                 @error('serving_options.'.$index.'.'.$field)<p class="error-message" data-validation-error>{{ $message }}</p>@enderror

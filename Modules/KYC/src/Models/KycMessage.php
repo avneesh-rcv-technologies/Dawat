@@ -2,6 +2,7 @@
 
 namespace Modules\KYC\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -16,6 +17,7 @@ class KycMessage extends Model
     ];
 
     protected $casts = [
+        'message' => DecodedText::class,
         'is_read' => 'boolean',
         'created_at' => 'datetime',
     ];
@@ -81,4 +83,5 @@ class KycMessage extends Model
     {
         return $query->where('sender_type', 'user');
     }
+
 }

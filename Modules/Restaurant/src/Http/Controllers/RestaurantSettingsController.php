@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Modules\Restaurant\Models\Restaurant;
 use Modules\Restaurant\Services\RestaurantApprovalAccess;
 use Modules\Restaurant\Services\RestaurantDeliveryPolicy;
+use Modules\Restaurant\Services\RestaurantOrderLimits;
 use Modules\Restaurant\Services\RestaurantService;
 
 class RestaurantSettingsController extends Controller
@@ -59,6 +60,7 @@ class RestaurantSettingsController extends Controller
     {
         $restaurant = $this->authorizeUpdate($request, 'preferences');
         $data = $request->validate([
+            ...RestaurantOrderLimits::rules(),
             'food_type' => ['nullable', 'in:all,veg,non_veg,vegan'],
             'status' => ['nullable', 'in:draft,active,inactive'],
             'order_time_limit' => ['nullable', 'integer', 'min:0', 'max:1440'],

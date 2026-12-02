@@ -105,6 +105,15 @@ class RestaurantOrderService
             || $this->cash->isCodConfiguration($order->paymentConfiguration);
     }
 
+    public function statusFilterOptions(): array
+    {
+        return array_map(fn (OrderStatus $status) => [
+            'value' => $status->code(),
+            'label' => $status->label(),
+            'key' => $status->value,
+        ], OrderStatus::cases());
+    }
+
     public function statuses(string $type, ?Order $order = null): array
     {
         $type = $type === 'pickup' ? 'takeaway' : $type;

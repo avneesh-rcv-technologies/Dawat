@@ -45,7 +45,7 @@
 <div class="delivery-preferences">
     <div class="dp-header">
         <h3>Delivery preferences</h3>
-        <p>Set your delivery area, pricing and free delivery options.</p>
+        <p>Set your delivery area, pricing, free delivery options and advance notice.</p>
     </div>
 
     <section class="dp-section" aria-labelledby="dp-area-title">
@@ -69,6 +69,22 @@
                 <p class="dp-help" id="dp-cost-help">Charge per mile in your restaurant's currency.</p>
                 @error('delivery_cost_per_mile')<p class="dp-error" role="alert">{{ $message }}</p>@enderror
             </div>
+        </div>
+    </section>
+
+    <section class="dp-section" aria-labelledby="dp-notice-title">
+        <div class="dp-intro">
+            <h4 id="dp-notice-title">Minimum advance notice</h4>
+            <p>Allow preparation time before scheduled delivery or pickup.</p>
+        </div>
+        <div>
+            <label for="minimum_advance_notice_hours" class="form-label">Minimum advance notice in hours</label>
+            <div class="dp-with-unit">
+                <input id="minimum_advance_notice_hours" name="minimum_advance_notice_hours" type="number" min="0" max="8760" step="1" required class="input-field" value="{{ old('minimum_advance_notice_hours', $restaurant->minimum_advance_notice_hours ?? \Modules\Restaurant\Services\RestaurantDeliveryPolicy::DEFAULT_MINIMUM_ADVANCE_NOTICE_HOURS) }}" aria-describedby="dp-notice-help">
+                <span>hours</span>
+            </div>
+            <p class="dp-help" id="dp-notice-help">Applies to delivery and pickup. For example, 24 requires scheduling at least 24 hours ahead. Use 0 for no advance notice; past times are still unavailable.</p>
+            @error('minimum_advance_notice_hours')<p class="dp-error" role="alert">{{ $message }}</p>@enderror
         </div>
     </section>
 

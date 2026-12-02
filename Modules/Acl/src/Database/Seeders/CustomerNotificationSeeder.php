@@ -3,12 +3,15 @@
 namespace Modules\Acl\Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use Modules\Notifications\Models\NotificationEvent;
-use Modules\Notifications\Models\NotificationChannel;
-use Modules\Notifications\Models\NotificationMapping;
+use Modules\Acl\Notifications\CustomerCreatedNotification;
+use Modules\Acl\Notifications\CustomerProfileUpdatedNotification;
+use Modules\Acl\Notifications\CustomerRegisteredNotification;
 use Modules\EmailNotification\Models\NotificationTemplate as EmailTemplate;
 use Modules\EmailNotification\Support\DawatEmail;
-use Modules\WebPushNotification\Models\NotificationTemplate as WebPushTemplate;
+use Modules\Notifications\Models\NotificationChannel;
+use Modules\Notifications\Models\NotificationEvent;
+use Modules\Notifications\Models\NotificationMapping;
+use Modules\WebPushNotification\Support\WebPushTemplateCatalog;
 
 class CustomerNotificationSeeder extends Seeder
 {
@@ -18,7 +21,7 @@ class CustomerNotificationSeeder extends Seeder
         $customerCreatedEvent = NotificationEvent::updateOrCreate(
             ['event_code' => 'customer_created'],
             [
-                'notification_class' => \Modules\Acl\Notifications\CustomerCreatedNotification::class,
+                'notification_class' => CustomerCreatedNotification::class,
                 'event_name' => 'Customer Created',
                 'event_description' => 'Triggered when a new customer account is created',
             ]
@@ -27,7 +30,7 @@ class CustomerNotificationSeeder extends Seeder
         $customerRegisteredEvent = NotificationEvent::updateOrCreate(
             ['event_code' => 'customer_registered'],
             [
-                'notification_class' => \Modules\Acl\Notifications\CustomerRegisteredNotification::class,
+                'notification_class' => CustomerRegisteredNotification::class,
                 'event_name' => 'Customer Registered',
                 'event_description' => 'Triggered when customer completes registration',
             ]
@@ -36,7 +39,7 @@ class CustomerNotificationSeeder extends Seeder
         $customerProfileUpdatedEvent = NotificationEvent::updateOrCreate(
             ['event_code' => 'customer_profile_updated'],
             [
-                'notification_class' => \Modules\Acl\Notifications\CustomerProfileUpdatedNotification::class,
+                'notification_class' => CustomerProfileUpdatedNotification::class,
                 'event_name' => 'Customer Profile Updated',
                 'event_description' => 'Triggered when customer updates their profile',
             ]
@@ -74,42 +77,11 @@ class CustomerNotificationSeeder extends Seeder
         );
 
         // Create WebPush Templates
-        $customerCreatedPushTemplate = WebPushTemplate::updateOrCreate(
-            ['name' => 'customer_created'],
-            [
-                'subject' => 'Welcome!',
-                'body' => 'Welcome to {{app_name}}, {{customer_name}}! Start exploring now.',
-                'variables' => [
-                    'app_name' => 'Application name',
-                    'customer_name' => 'Customer name',
-                ],
-                'is_active' => true,
-            ]
-        );
+        $customerCreatedPushTemplate = WebPushTemplateCatalog::seed('customer_created');
 
-        $customerRegisteredPushTemplate = WebPushTemplate::updateOrCreate(
-            ['name' => 'customer_registered'],
-            [
-                'subject' => 'Registration Complete',
-                'body' => 'Your account has been successfully created. Start ordering now!',
-                'variables' => [
-                    'customer_name' => 'Customer name',
-                ],
-                'is_active' => true,
-            ]
-        );
+        $customerRegisteredPushTemplate = WebPushTemplateCatalog::seed('customer_registered');
 
-        $customerProfileUpdatedPushTemplate = WebPushTemplate::updateOrCreate(
-            ['name' => 'customer_profile_updated'],
-            [
-                'subject' => 'Profile Updated',
-                'body' => 'Your profile has been updated successfully.',
-                'variables' => [
-                    'customer_name' => 'Customer name',
-                ],
-                'is_active' => true,
-            ]
-        );
+        $customerProfileUpdatedPushTemplate = WebPushTemplateCatalog::seed('customer_profile_updated');
 
         // Get Channels
         $emailChannel = NotificationChannel::where('name', 'email')->first();
@@ -123,7 +95,7 @@ class CustomerNotificationSeeder extends Seeder
                     'channel_id' => $emailChannel->id,
                 ],
                 [
-                    'template_id' => (string)$customerCreatedEmailTemplate->id,
+                    'template_id' => (string) $customerCreatedEmailTemplate->id,
                     'priority' => 1,
                     'recipients' => [
                         'notify_customer' => true,
@@ -140,7 +112,7 @@ class CustomerNotificationSeeder extends Seeder
                     'channel_id' => $webpushChannel->id,
                 ],
                 [
-                    'template_id' => (string)$customerCreatedPushTemplate->id,
+                    'template_id' => (string) $customerCreatedPushTemplate->id,
                     'priority' => 2,
                     'recipients' => [
                         'notify_customer' => true,
@@ -157,7 +129,7 @@ class CustomerNotificationSeeder extends Seeder
                     'channel_id' => $emailChannel->id,
                 ],
                 [
-                    'template_id' => (string)$customerRegisteredEmailTemplate->id,
+                    'template_id' => (string) $customerRegisteredEmailTemplate->id,
                     'priority' => 1,
                     'recipients' => [
                         'notify_customer' => true,
@@ -173,7 +145,7 @@ class CustomerNotificationSeeder extends Seeder
                     'channel_id' => $webpushChannel->id,
                 ],
                 [
-                    'template_id' => (string)$customerRegisteredPushTemplate->id,
+                    'template_id' => (string) $customerRegisteredPushTemplate->id,
                     'priority' => 2,
                     'recipients' => [
                         'notify_customer' => true,
@@ -190,7 +162,7 @@ class CustomerNotificationSeeder extends Seeder
                     'channel_id' => $emailChannel->id,
                 ],
                 [
-                    'template_id' => (string)$customerProfileUpdatedEmailTemplate->id,
+                    'template_id' => (string) $customerProfileUpdatedEmailTemplate->id,
                     'priority' => 1,
                     'recipients' => [
                         'notify_customer' => true,
@@ -206,7 +178,7 @@ class CustomerNotificationSeeder extends Seeder
                     'channel_id' => $webpushChannel->id,
                 ],
                 [
-                    'template_id' => (string)$customerProfileUpdatedPushTemplate->id,
+                    'template_id' => (string) $customerProfileUpdatedPushTemplate->id,
                     'priority' => 2,
                     'recipients' => [
                         'notify_customer' => true,

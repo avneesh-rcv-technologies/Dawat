@@ -16,8 +16,8 @@ class SavePickupDetailsRequest extends FormRequest
         return [
             'preferred_delivery_date' => 'required|date',
             'preferred_delivery_time' => 'required|date_format:h:i A',
-            'number_of_guests'        => 'required|integer|min:1',
-            'phone'                   => 'nullable|string|max:20',
+            'number_of_guests'        => 'nullable|integer|min:1',
+            'phone'                   => ['nullable', 'string', new \Modules\Core\Rules\PhoneNumber()],
             'restaurant_id'           => 'nullable|integer',
         ];
     }

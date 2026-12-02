@@ -172,6 +172,8 @@ Route::prefix(config('admin::prefix.admin'))->middleware('web')->name('admin.')-
     // Menu Management in the restaurant panel (same screens as onboarding "Menu details").
     // Access is checked in RestaurantMenuController: owners -> own restaurant, others -> food items permission.
     Route::middleware('auth:admin')->group(function () {
+        Route::get('restaurant/payouts', [\Modules\Restaurant\Http\Controllers\OwnerPayoutController::class, 'index'])->middleware('check.permission:admin')->name('restaurant.payouts.index');
+        Route::get('restaurant/customers', [\Modules\Acl\Http\Controllers\CustomerController::class, 'ownerIndex'])->name('restaurant.customers.index');
         Route::get('restaurant/menu', [RestaurantMenuController::class, 'mine'])->name('restaurant.menu.mine');
         // {restaurant} is an encrypted token (route.ids), decrypted before ResolveMenuRestaurant reads it.
         Route::prefix('restaurant/{restaurant}/menu')->name('restaurant.menu.')

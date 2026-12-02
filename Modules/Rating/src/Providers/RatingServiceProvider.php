@@ -31,6 +31,7 @@ class RatingServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        \Modules\Rating\Support\RatingDecisionRateLimits::register();
         $this->publishModuleConfigs();
         $this->publishModuleConfigs();
         $this->registerCommands();

@@ -2,11 +2,18 @@
 
 namespace Modules\Notifications\Models;
 
+use Modules\Core\Casts\DecodedText;
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class NotificationEvent extends Model
 {
+    protected $casts = [
+        'event_name' => DecodedText::class,
+        'event_description' => DecodedText::class,
+    ];
+
     protected $fillable = [
         'event_code',
         'event_name',

@@ -2,6 +2,8 @@
 
 namespace Modules\KYC\Models;
 
+use Modules\Core\Casts\DecodedText;
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -20,6 +22,7 @@ class KycSubmissionData extends Model
     ];
 
     protected $casts = [
+        'notes' => DecodedText::class,
         'verified' => 'boolean',
         'verified_at' => 'datetime',
     ];

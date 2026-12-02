@@ -92,42 +92,42 @@ class CustomerGrid extends DataGrid
             'closure'    => fn($row) => $row->phone ?: '-',
         ]);
 
-        // Guest Method
-        $this->addColumn([
-            'index'      => 'guest_method',
-            'label'      => 'Guest Method',
-            'type'       => 'string',
-            'filterable' => true,
-            'sortable'   => true,
-            'closure'    => function ($row) {
-                if (empty($row->guest_method)) {
-                    return '<span class="px-2 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-800">N/A</span>';
-                }
+        // // Guest Method
+        // $this->addColumn([
+        //     'index'      => 'guest_method',
+        //     'label'      => 'Guest Method',
+        //     'type'       => 'string',
+        //     'filterable' => true,
+        //     'sortable'   => true,
+        //     'closure'    => function ($row) {
+        //         if (empty($row->guest_method)) {
+        //             return '<span class="px-2 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-800">N/A</span>';
+        //         }
 
-                $method = $row->guest_method;
-                $colors = [
-                    'Delivery' => 'bg-green-100 text-green-800',
-                    'Pickup'   => 'bg-purple-100 text-purple-800',
-                ];
+        //         $method = $row->guest_method;
+        //         $colors = [
+        //             'Delivery' => 'bg-green-100 text-green-800',
+        //             'Pickup'   => 'bg-purple-100 text-purple-800',
+        //         ];
 
-                $class = $colors[$method] ?? 'bg-gray-100 text-gray-800';
+        //         $class = $colors[$method] ?? 'bg-gray-100 text-gray-800';
 
-                return sprintf(
-                    '<span class="px-2 py-1 text-xs font-semibold rounded-full %s">%s</span>',
-                    $class,
-                    $method
-                );
-            },
-        ]);
+        //         return sprintf(
+        //             '<span class="px-2 py-1 text-xs font-semibold rounded-full %s">%s</span>',
+        //             $class,
+        //             $method
+        //         );
+        //     },
+        // ]);
 
-        // Number of Guests
-        $this->addColumn([
-            'index'      => 'number_of_guests',
-            'label'      => 'Guests',
-            'type'       => 'integer',
-            'sortable'   => true,
-            'closure'    => fn($row) => $row->number_of_guests ?: '-',
-        ]);
+        // // Number of Guests
+        // $this->addColumn([
+        //     'index'      => 'number_of_guests',
+        //     'label'      => 'Guests',
+        //     'type'       => 'integer',
+        //     'sortable'   => true,
+        //     'closure'    => fn($row) => $row->number_of_guests ?: '-',
+        // ]);
 
         // Status
         $this->addColumn([

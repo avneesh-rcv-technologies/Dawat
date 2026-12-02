@@ -10,6 +10,8 @@ use Modules\Checkout\Http\Controllers\Api\CheckoutController;
 */
 
 Route::prefix('api/checkout')->middleware(['optional.customer.auth'])->name('api.checkout.')->group(function () {
+    Route::get('schedule-policy', [CheckoutController::class, 'schedulePolicy'])->name('schedule-policy');
+
     // Step 1A: Save Delivery Details with Address (One API for Delivery)
     Route::post('save-delivery-details', [CheckoutController::class, 'saveDeliveryDetails'])->name('save-delivery-details');
 

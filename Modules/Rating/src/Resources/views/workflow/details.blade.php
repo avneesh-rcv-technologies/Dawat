@@ -15,6 +15,7 @@
     $decisionUrl = $owner
         ? route('restaurant.ratings.decision', $rating->id)
         : route('ratings.workflow.admin.decision', $rating->id);
+    $decisionSubmit = "const panel=this.closest('article'); if(panel.dataset.decisionSubmitting) return false; panel.dataset.decisionSubmitting='true'; panel.querySelectorAll('[data-rating-decision] button').forEach(button => button.disabled=true);";
 @endphp
 
 <article class="overflow-hidden rounded-xl bg-white text-slate-800">
@@ -62,14 +63,14 @@
             </div>
             @if(!$owner)
                 <div class="flex flex-wrap items-center gap-2">
-                    <form method="POST" action="{{ $decisionUrl }}">
+                    <form method="POST" action="{{ $decisionUrl }}" data-rating-decision onsubmit="{{ $decisionSubmit }}">
                         @csrf
                         <input type="hidden" name="decision" value="approved">
                         <button class="rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700">Approve</button>
                     </form>
                     <details class="relative">
                         <summary class="cursor-pointer list-none rounded-lg border border-rose-200 bg-white px-3.5 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-50">Reject</summary>
-                        <form method="POST" action="{{ $decisionUrl }}" class="absolute right-0 top-full z-20 mt-2 w-72 rounded-xl border border-rose-100 bg-white p-3 shadow-xl">
+                        <form method="POST" action="{{ $decisionUrl }}" data-rating-decision onsubmit="{{ $decisionSubmit }}" class="absolute right-0 top-full z-20 mt-2 w-72 rounded-xl border border-rose-100 bg-white p-3 shadow-xl">
                             @csrf
                             <input type="hidden" name="decision" value="rejected">
                             <label class="text-xs font-semibold text-slate-700">Reason for rejection</label>
@@ -80,14 +81,14 @@
                 </div>
             @elseif($rating->ratable_type === \Modules\FoodManagements\Models\FoodItem::class && $rating->admin_status === 'pending')
                 <div class="flex flex-wrap items-center gap-2">
-                    <form method="POST" action="{{ $decisionUrl }}">
+                    <form method="POST" action="{{ $decisionUrl }}" data-rating-decision onsubmit="{{ $decisionSubmit }}">
                         @csrf
                         <input type="hidden" name="decision" value="approved">
                         <button class="rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700">Approve</button>
                     </form>
                     <details class="relative">
                         <summary class="cursor-pointer list-none rounded-lg border border-rose-200 bg-white px-3.5 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-50">Reject</summary>
-                        <form method="POST" action="{{ $decisionUrl }}" class="absolute right-0 top-full z-20 mt-2 w-72 rounded-xl border border-rose-100 bg-white p-3 shadow-xl">
+                        <form method="POST" action="{{ $decisionUrl }}" data-rating-decision onsubmit="{{ $decisionSubmit }}" class="absolute right-0 top-full z-20 mt-2 w-72 rounded-xl border border-rose-100 bg-white p-3 shadow-xl">
                             @csrf
                             <input type="hidden" name="decision" value="rejected">
                             <label class="text-xs font-semibold text-slate-700">Reason for rejection</label>

@@ -187,6 +187,9 @@ class CustomerOtpService
                 throw new Exception('Please provide a valid email address.', 422);
             }
         } else {
+            validator(['phone' => $identifier], [
+                'phone' => ['required', 'string', new \Modules\Core\Rules\PhoneNumber()],
+            ])->validate();
             $identifier = $this->normalizePhone($identifier);
         }
 
@@ -276,9 +279,10 @@ class CustomerOtpService
 
     protected function normalizePhone(string $phone): string
     {
+        $international = str_starts_with(trim($phone), '+');
         $phone = preg_replace('/[^0-9]/', '', $phone);
 
-        if (strlen($phone) === 10) {
+        if (! $international && strlen($phone) === 10) {
             $phone = '1' . $phone;
         }
 

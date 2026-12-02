@@ -23,15 +23,29 @@
     
     // If body is still empty, use the data as string
     if (empty($body) && is_string($notification->data)) {
-        $body = strip_tags($notification->data);
+        $body = $notification->data;
     }
+
+    $isHtml = preg_match('/<[a-z][^>]*>/i', $body) === 1;
 @endphp
 
-<div class="max-w-xl mx-auto py-10">
+<div class="max-w-4xl mx-auto px-4 py-10">
     <div class="bg-white rounded-lg shadow p-6">
         <h2 class="text-lg font-bold mb-2">{{ $title }}</h2>
         <div class="text-gray-600 mb-4">{{ $notification->created_at->format('M d, Y g:i A') }}</div>
-        <div class="text-gray-800 mb-6 whitespace-pre-wrap">{{ $body }}</div>
+        @if ($isHtml)
+            {{-- Keep email styles and markup isolated from the dashboard. Scripts and same-origin access stay disabled. --}}
+            <iframe
+                title="Notification content"
+                srcdoc="{{ $body }}"
+                sandbox="allow-popups allow-popups-to-escape-sandbox"
+                referrerpolicy="no-referrer"
+                class="w-full rounded-lg border-0 mb-6"
+                style="height: 70vh; min-height: 400px;"
+            ></iframe>
+        @else
+            <div class="text-gray-800 mb-6 whitespace-pre-wrap break-words">{{ $body }}</div>
+        @endif
         <a href="{{ route('system.notifications') }}" class="btn btn-secondary">Back</a>
     </div>
 </div>

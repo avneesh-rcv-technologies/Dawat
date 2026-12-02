@@ -8,7 +8,7 @@
     $summaryTotal = (float) ($order_summary['total'] ?? $total ?? 0);
     $summaryInclusive = (bool) ($order_summary['is_tax_inclusive'] ?? $is_tax_inclusive ?? false);
     $isDelivery = ($order_type ?? '') === 'delivery';
-    $duration = isset($estimated_delivery_minutes) ? (int) $estimated_delivery_minutes : null;
+    $duration = isset($estimated_travel_minutes) ? (int) $estimated_travel_minutes : null;
 @endphp
 <section class="receipt-summary bg-white rounded-lg shadow-sm p-6" aria-label="Order price breakdown">
     <div class="receipt-summary-heading"><h3 class="text-lg font-semibold text-gray-900">Order Summary</h3><span>{{ fn_get_currency_symbol($currency ?? 'USD') ?? $currency ?? 'USD' }}</span></div>

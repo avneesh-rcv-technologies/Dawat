@@ -68,7 +68,7 @@ class RestaurantEmailVerificationNotification implements Notification
             'verification_message' => 'Use this code to verify your restaurant email: ' . $otp,
             'app_name' => config('app.name', 'Dawat'),
             'current_year' => now()->year,
-            'support_email' => config('mail.from.address', 'support@example.com'),
+            'support_email' => \Modules\EmailNotification\Support\SupportContact::email(),
             'security_warning' => 'Do not share this code with anyone.',
         ];
     }

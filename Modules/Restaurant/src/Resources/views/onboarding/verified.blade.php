@@ -606,7 +606,7 @@
         {{-- ── CTA Action ── --}}
         <div class="ver-cta-wrap">
             <a href="{{ route('dashboard.index') }}" class="ver-cta-btn" id="ver-go-live-btn">
-                🎉  Go live on Dawat
+              Go live on Dawat
             </a>
             <p class="ver-cta-subnote">Your restaurant stays offline until you choose to go live.</p>
         </div>

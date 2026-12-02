@@ -3,13 +3,13 @@
 @section('title', 'SEO Configuration')
 
 @section('breadcrumbs')
-@php
-  $breadcrumbs = [
-    ['label' => 'Dashboard', 'url' => route('dashboard.index')],
-    ['label' => 'SEO Configuration', 'url' => null],
-  ];
-@endphp
-<x-breadcrumbs :breadcrumbs="$breadcrumbs" :name="'SEO Configuration'" />
+    @php
+        $breadcrumbs = [
+            ['label' => 'Dashboard', 'url' => route('dashboard.index')],
+            ['label' => 'SEO Configuration'],
+        ];
+    @endphp
+    <x-breadcrumbs :breadcrumbs="$breadcrumbs" name="SEO Configuration" />
 @endsection
 
 @section('content')

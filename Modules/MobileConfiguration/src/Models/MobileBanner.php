@@ -2,6 +2,7 @@
 
 namespace Modules\MobileConfiguration\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Catalog\Models\Product;
 use Modules\Catalog\Models\Category;
@@ -19,6 +20,7 @@ class MobileBanner extends Model
     ];
 
     protected $casts = [
+        'name' => DecodedText::class,
         'status' => 'boolean',
     ];
 
@@ -47,4 +49,5 @@ class MobileBanner extends Model
                 return 'No Link';
         }
     }
+
 }

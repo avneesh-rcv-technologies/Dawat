@@ -2,6 +2,7 @@
 
 namespace Modules\Orders\Models;
 
+use Modules\Core\Casts\DecodedText;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -19,9 +20,24 @@ class Order extends Model
 {
     use HasFactory;
 
+    /** Explicit actor supplied by the status service; never persisted on the order. */
+    public ?Model $statusHistoryActor = null;
+
+    public function save(array $options = [])
+    {
+        // Persist the order and its observer-written history as one operation.
+        return $this->getConnection()->transaction(fn () => parent::save($options));
+    }
+
+    public function statusHistories()
+    {
+        return $this->hasMany(OrderStatusHistory::class)->orderBy('id');
+    }
+
     protected $table = 'orders';
 
     protected $fillable = [
+        'schedule_policy_snapshot', 'allergen_summary_snapshot',
         'event_guest_count', 'delivery_distance_miles', 'estimated_delivery_minutes',
         'is_tax_inclusive', 'tax_breakdown', 'discount_breakdown', 'delivery_policy_snapshot',
         'customer_type',
@@ -58,6 +74,10 @@ class Order extends Model
     ];
 
     protected $casts = [
+        'cancellation_reason' => DecodedText::class,
+        'notes' => DecodedText::class,
+        'delivery_instructions' => DecodedText::class,
+        'schedule_policy_snapshot' => 'array', 'allergen_summary_snapshot' => 'array',
         'event_guest_count' => 'integer', 'delivery_distance_miles' => 'decimal:4',
         'estimated_delivery_minutes' => 'integer', 'is_tax_inclusive' => 'boolean',
         'tax_breakdown' => 'array', 'discount_breakdown' => 'array', 'delivery_policy_snapshot' => 'array',

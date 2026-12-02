@@ -77,31 +77,7 @@ class WorkingHoursApiController extends Controller
 
     protected function formatResponseHours(array $hours): array
     {
-        $orderedDays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-        $formatted = [];
-
-        foreach ($orderedDays as $day) {
-            $raw = $hours[$day] ?? [];
-            $segments = is_array($raw) && !empty($raw) && array_keys($raw) !== range(0, count($raw) - 1)
-                ? [$raw]
-                : (is_array($raw) ? $raw : []);
-
-            $intervals = [];
-            foreach ($segments as $segment) {
-                $intervals[] = [
-                    'open' => (bool) ($segment['open'] ?? false),
-                    'from' => $segment['from'] ?? null,
-                    'to' => $segment['to'] ?? null,
-                ];
-            }
-
-            $formatted[$day] = [
-                'open' => collect($intervals)->contains(fn ($segment) => !empty($segment['open'])),
-                'intervals' => $intervals,
-            ];
-        }
-
-        return $formatted;
+        return \Modules\Restaurant\Services\RestaurantProfileData::hours($hours);
     }
 
     protected function getRestaurantForAuthUser(Request $request): Restaurant

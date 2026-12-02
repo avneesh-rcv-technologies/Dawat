@@ -13,15 +13,13 @@
 
 @section('breadcrumbs')
     @php
-        $title = 'Notification Channels';
         $breadcrumbs = [
             ['label' => 'Dashboard', 'url' => route('dashboard.index')],
             ['label' => 'System Settings', 'url' => route('settings.index')],
-            ['label' => $title, 'url' => null],
+            ['label' => 'Notification Channels'],
         ];
     @endphp
-
-    <x-breadcrumbs :breadcrumbs="$breadcrumbs" :name="$title" />
+    <x-breadcrumbs :breadcrumbs="$breadcrumbs" name="Notification Channels" />
 @endsection
 
 @section('content')
@@ -39,7 +37,7 @@
                             Event
                         </th>
                         @foreach ($channels as $channel)
-                            <th scope="col"
+                            <th scope="col" @if (in_array(strtolower($channel->name), ['sms', 'system'], true)) hidden @endif
                                 class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                 {{ $channel->name }}
                             </th>
@@ -75,7 +73,7 @@
                             </td>
 
                             @foreach ($channels as $channel)
-                                <td class="px-6 py-4 whitespace-nowrap">
+                                <td class="px-6 py-4 whitespace-nowrap" @if (in_array(strtolower($channel->name), ['sms', 'system'], true)) hidden @endif>
                                     <input type="hidden"
                                         name="notifications[{{ $event->id }}][channels][{{ $channel->id }}][enabled]"
                                         value="0">

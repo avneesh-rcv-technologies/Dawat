@@ -58,7 +58,7 @@
               </div>
               <div class="form-group full-width">
                 <label>Phone</label>
-                <input v-model="form.shippingAddress.phone" type="tel" required>
+                <input v-model="form.shippingAddress.phone" type="tel" pattern="[0-9]{10}" minlength="10" maxlength="10" title="Enter a phone number with exactly 10 digits." required>
               </div>
             </div>
 
@@ -162,14 +162,16 @@
           <div class="payment-methods">
             <div 
               v-for="method in paymentMethods"
-              :key="method.code"
+              :key="method.id"
               class="payment-option"
-              :class="{ selected: form.paymentMethod === method.code }"
-              @click="form.paymentMethod = method.code"
+              :class="{ selected: !method.disabled && form.paymentMethod === method.id, 'payment-option-disabled': method.disabled }"
+              :aria-disabled="method.disabled"
+              @click="selectPaymentMethod(method)"
             >
               <input 
                 type="radio" 
-                :value="method.code"
+                :value="method.id"
+                :disabled="method.disabled"
                 v-model="form.paymentMethod"
               >
               <div class="method-icon">
@@ -418,11 +420,21 @@ export default {
         });
         const data = await response.json();
         if (data.success) {
-          this.paymentMethods = data.data;
+          this.paymentMethods = (data.data?.payment_methods || []).map(method => ({
+            ...method,
+            disabled: method.disabled === true || !method.is_active,
+          }));
+          if (!this.paymentMethods.some(method => !method.disabled && method.id === this.form.paymentMethod)) {
+            this.form.paymentMethod = '';
+          }
         }
       } catch (error) {
         console.error('Failed to load payment methods:', error);
       }
+    },
+
+    selectPaymentMethod(method) {
+      if (!method.disabled) this.form.paymentMethod = method.id;
     },
 
     async loadShippingMethods() {
@@ -540,6 +552,10 @@ export default {
     },
 
     async submitCheckout() {
+      if (!this.paymentMethods.some(method => !method.disabled && method.id === this.form.paymentMethod)) {
+        this.error = 'Please select an available payment method';
+        return;
+      }
       this.processing = true;
       this.error = null;
 
@@ -872,7 +888,7 @@ export default {
   gap: 15px;
 }
 
-.payment-option:hover {
+.payment-option:not(.payment-option-disabled):hover {
   border-color: #007bff;
   background: #f0f7ff;
 }
@@ -880,6 +896,16 @@ export default {
 .payment-option.selected {
   border-color: #007bff;
   background: #f0f7ff;
+}
+
+.payment-option-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  background: #f3f4f6;
+}
+
+.payment-option-disabled input[type="radio"] {
+  cursor: not-allowed;
 }
 
 .payment-option input[type="radio"] {

@@ -2,6 +2,8 @@
 
 namespace Modules\Notifications\Models;
 
+use Modules\Core\Casts\DecodedText;
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Modules\Notifications\Models\NotificationMapping;
@@ -16,6 +18,7 @@ class NotificationChannel extends Model
     ];
 
     protected $casts = [
+        'name' => DecodedText::class,
         'status' => 'boolean',
         'config' => 'array'
     ];

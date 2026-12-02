@@ -28,7 +28,7 @@ class RegisterMenuItems
             'icon' => 'verified_user',
             'guard' => 'admin',
             'permission' => 'admin.kyc.submissions.index',
-            'position' => 45,
+            'position' => 50,
             'route' => 'admin.kyc.submissions.index',
         ]);
     }

@@ -2,6 +2,7 @@
 
 namespace Modules\MobileConfiguration\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Cms\Models\CmsPage;
 
@@ -17,6 +18,7 @@ class MobileCms extends Model
     ];
 
     protected $casts = [
+        'name' => DecodedText::class,
         'status' => 'boolean',
     ];
 
@@ -45,7 +47,7 @@ class MobileCms extends Model
     // Get page title from related CMS page
     public function getPageTitleAttribute()
     {
-        return $this->cmsPage ? decode_html_entities($this->cmsPage->page_title) : 'Page not found';
+        return $this->cmsPage ? $this->cmsPage->page_title : 'Page not found';
     }
 
     // Get page slug from related CMS page
@@ -53,4 +55,5 @@ class MobileCms extends Model
     {
         return $this->cmsPage ? $this->cmsPage->slug : null;
     }
+
 }

@@ -110,55 +110,54 @@ class RestaurantRepository
 
     public function getAll(array $filters = [])
     {
-        return $this->cacheService->rememberList(function () use ($filters) {
-            \Log::info('DB HIT - restaurants fetched from database');
+        // Customer coordinates, filters, page and opening times must never share one cached list.
+        $query = Restaurant::query()->select('restaurants.*')->with(['hours', 'holidays'])
+            ->where('status', 'active')->where('onboarding_status', OnboardingStatus::APPROVED->value)
+            ->where('approval_status', 'approved');
 
-
-            $userLat    = $filters['user_lat']    ?? null;
-            $userLng    = $filters['user_lng']    ?? null;
-            $radiusMiles = (float) ($filters['radius_miles'] ?? 0);
-            $query = Restaurant::query()
-                ->with(['hours', 'holidays'])
-                ->where('status', 'active')
-                ->where('onboarding_status', OnboardingStatus::APPROVED->value)
-                ->where('approval_status', 'approved');
-
-
-            if ($userLat !== null && $userLng !== null && $radiusMiles > 0) {
-                // Haversine formula — distance in miles
-                $query->selectRaw("
-        restaurants.*,
-        ( 3959 * acos(
-            cos(radians(?)) * cos(radians(latitude))
-            * cos(radians(longitude) - radians(?))
-            + sin(radians(?)) * sin(radians(latitude))
-        )) AS distance_miles
-    ", [$userLat, $userLng, $userLat])
-                    ->having('distance_miles', '<=', $radiusMiles)
-                    ->orderBy('distance_miles', 'asc');
-            } else {
-                $query->orderBy('created_at', 'desc');
-            }
-
-            if (!empty($filters['status'])) {
-                $query->where('status', $filters['status']);
-            }
-
-            if (!empty($filters['food_type'])) {
-                $query->where('food_type', $filters['food_type']);
-            }
-
-            if (!empty($filters['search'])) {
-                $query->where(function ($q) use ($filters) {
-                    $q->where('name', 'like', '%' . $filters['search'] . '%')
-                        ->orWhere('city', 'like', '%' . $filters['search'] . '%');
-                });
-            }
-
-            $perPage = $filters['per_page'] ?? 15;
-
-            return $query->orderBy('created_at', 'desc')->paginate($perPage);
-        });
+        foreach (['is_delivery', 'is_takeaway', 'is_accepting_orders', 'free_delivery_enabled'] as $key) {
+            if (isset($filters[$key])) $query->where($key, filter_var($filters[$key], FILTER_VALIDATE_BOOLEAN));
+        }
+        if (!empty($filters['food_type']) && $filters['food_type'] !== 'all') $query->where('food_type', $filters['food_type']);
+        if (isset($filters['city']) && trim($filters['city']) !== '') $query->where('city', trim($filters['city']));
+        if (isset($filters['search']) && trim($filters['search']) !== '') {
+            $term = '%'.trim($filters['search']).'%';
+            $query->where(fn ($q) => $q->where('name', 'like', $term)->orWhere('city', 'like', $term));
+        }
+        $located = isset($filters['user_lat'], $filters['user_lng']);
+        if ($located) {
+            $query->whereNotNull('latitude')->whereNotNull('longitude')
+                ->whereBetween('latitude', [-90, 90])->whereBetween('longitude', [-180, 180])
+                ->selectRaw('3958.7613 * ACOS(LEAST(1, GREATEST(-1,
+                    COS(RADIANS(?)) * COS(RADIANS(latitude)) * COS(RADIANS(longitude) - RADIANS(?))
+                    + SIN(RADIANS(?)) * SIN(RADIANS(latitude))))) AS distance_miles',
+                    [$filters['user_lat'], $filters['user_lng'], $filters['user_lat']]);
+            if (($filters['radius_miles'] ?? 0) > 0) $query->having('distance_miles', '<=', $filters['radius_miles']);
+        }
+        if (isset($filters['min_rating']) || ($filters['sort_by'] ?? null) === 'rating') {
+            $ratings = \Modules\Rating\Models\Rating::query()->selectRaw('ROUND(AVG(rating), 1)')
+                ->whereColumn('ratable_id', 'restaurants.id')->where('ratable_type', Restaurant::class)
+                ->where('admin_status', 'approved')->where('status', true);
+            $query->selectSub($ratings, 'filter_rating');
+            if (isset($filters['min_rating'])) $query->havingRaw('COALESCE(filter_rating, 0) >= ?', [$filters['min_rating']]);
+        }
+        if (isset($filters['open_now'])) {
+            // Evaluate before pagination so totals and pages contain only matching restaurants.
+            $availability = app(\Modules\Restaurant\Services\RestaurantAvailability::class);
+            $at = now();
+            $open = filter_var($filters['open_now'], FILTER_VALIDATE_BOOLEAN);
+            $ids = (clone $query)->get()->filter(fn ($restaurant) => $availability->isOpen($restaurant, $at) === $open)->pluck('id');
+            $query->whereIn('restaurants.id', $ids);
+        }
+        $sort = $filters['sort_by'] ?? ($located ? 'nearest' : 'newest');
+        [$column, $direction] = match ($sort) {
+            'name' => ['restaurants.name', 'asc'],
+            'rating' => ['filter_rating', 'desc'],
+            'nearest' => $located ? ['distance_miles', 'asc'] : ['restaurants.created_at', 'desc'],
+            default => ['restaurants.created_at', 'desc'],
+        };
+        return $query->orderBy($column, $direction)->orderBy('restaurants.id')
+            ->paginate($filters['per_page'] ?? 15, ['*'], 'page', $filters['page'] ?? 1);
     }
 
     public function checkOwnership(int $restaurantId, int $adminId): bool

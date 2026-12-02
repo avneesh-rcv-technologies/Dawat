@@ -35,6 +35,11 @@ class OrderStatusActionService
         }
         return DB::transaction(function () use ($order, $status, $data, $actor, $source) {
             $order = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            if ($status !== 'R' && $order->status === $status) {
+                throw ValidationException::withMessages([
+                    'status' => 'This order already has the selected status. Please select a different status.',
+                ]);
+            }
             $orders = app(OrderService::class);
             if ($status !== 'R') {
                 $order = $orders->updateOrderStatus($order, $status, $data['cancellation_reason'] ?? null, $source, $actor);

@@ -23,7 +23,7 @@
     ];
     $features = [
     [
-        'title' => 'Browse Menus',
+        'title' => 'Explore restaurants nearby',
         'copy' => 'Explore restaurants, cuisines, and catering menus across New York City and Long Island.',
         'icon' => 'discover',
     ],
@@ -154,7 +154,7 @@ scale and we make sure every tray arrives on time.</p>
         </div>
     </section>
 
-    <section class="pb-20 pt-4 md:pb-28">
+    <!-- <section class="pb-20 pt-4 md:pb-28">
         <div data-aos="fade-up" class="mx-auto mb-8 w-[90%] max-w-[820px] text-center"><h2 class="font-newyork text-[36px] leading-tight text-white sm:text-[46px] md:text-[56px]">Restaurants in<br>New York City and Long Island</h2><p class="mt-3 font-urbanist text-sm leading-relaxed text-white/60">See the restaurants already growing with Dawat across New York City and Long Island.</p></div>
         <div id="featured-restaurants" class="overflow-x-auto scrollbar-hide pb-4" role="region" aria-label="Featured restaurants" tabindex="0"> <div class="flex w-max min-w-full gap-3 md:gap-5 px-2 md:px-0 [justify-content:safe_center]">
 
@@ -230,7 +230,7 @@ scale and we make sure every tray arrives on time.</p>
 
         </div>
     </div>
-    </section>
+    </section> -->
 
 {{-- <section id="download-app" class="about-download" aria-labelledby="about-download-title">
     <div class="about-download-grid">

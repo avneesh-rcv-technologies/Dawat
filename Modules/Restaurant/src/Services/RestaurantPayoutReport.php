@@ -22,7 +22,8 @@ class RestaurantPayoutReport
 
     public function canView(int $restaurantId, ?Admin $actor): bool
     {
-        return $actor && $actor->status && OrderCommissionAccess::visibleInSidebar()
+        return $actor && $actor->status
+            && app(OrderCommissionAccess::class)->canView($actor)
             && (! app(RestaurantApprovalAccess::class)->isOwner($actor)
                 || Restaurant::whereKey($restaurantId)->where('admin_id', $actor->id)->exists());
     }

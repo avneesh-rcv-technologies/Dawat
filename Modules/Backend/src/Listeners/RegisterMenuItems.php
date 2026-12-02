@@ -20,7 +20,7 @@ class RegisterMenuItems
             'route' => 'dashboard.index',
             'icon' => 'space_dashboard',
             'permission' => 'dashboard.index',
-            'position' => 1,
+            'position' => 10,
         ]);
     }
 }

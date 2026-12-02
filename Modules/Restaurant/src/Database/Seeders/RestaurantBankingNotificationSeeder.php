@@ -3,52 +3,38 @@
 namespace Modules\Restaurant\Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Modules\EmailNotification\Models\NotificationTemplate as EmailTemplate;
 use Modules\EmailNotification\Support\DawatEmail;
 use Modules\EmailNotification\Support\SeederEmailView;
-use Modules\EmailNotification\Models\NotificationTemplate as EmailTemplate;
 use Modules\Notifications\Models\NotificationChannel;
 use Modules\Notifications\Models\NotificationEvent;
 use Modules\Notifications\Models\NotificationMapping;
-use Modules\Restaurant\Notifications\RestaurantBankingSubmittedNotification;
-use Modules\Restaurant\Notifications\RestaurantBankingApprovedNotification;
-use Modules\WebPushNotification\Models\NotificationTemplate as WebPushTemplate;
+use Modules\WebPushNotification\Support\WebPushTemplateCatalog;
 
 class RestaurantBankingNotificationSeeder extends Seeder
 {
     public function run(): void
     {
         foreach (['submitted' => 'Submitted', 'updated' => 'Updated', 'approved' => 'Approved', 'rejected' => 'Rejected'] as $action => $label) {
-            $code = 'restaurant_banking_' . $action;
+            $code = 'restaurant_banking_'.$action;
             $isReview = in_array($action, ['approved', 'rejected'], true);
-            $recipients = ['notify_restaurant' => true, 'notify_admin' => !$isReview];
+            $recipients = ['notify_restaurant' => true, 'notify_admin' => ! $isReview];
             $notificationClass = 'Modules\\Restaurant\\Notifications\\RestaurantBanking'.ucfirst($action).'Notification';
-            $notification = new $notificationClass();
+            $notification = new $notificationClass;
             $event = NotificationEvent::updateOrCreate(['event_code' => $code], [
                 'notification_class' => $notificationClass,
-                'event_name' => 'Restaurant Banking ' . $label,
-                'event_description' => 'Notifies ' . ($isReview ? 'the owner' : 'the owner and admin') . ' when banking and company details are ' . $action . '.',
+                'event_name' => 'Restaurant Banking '.$label,
+                'event_description' => 'Notifies '.($isReview ? 'the owner' : 'the owner and admin').' when banking and company details are '.$action.'.',
             ]);
             $template = match ($action) {
                 'submitted' => $this->seedSubmittedEmailTemplate(),
                 'approved', 'rejected' => $this->seedReviewEmailTemplate($action),
                 default => EmailTemplate::updateOrCreate(['name' => $code, 'locale' => 'en'], [
-                    'subject' => 'Banking Information ' . $label . ' - {{app_name}}',
+                    'subject' => 'Banking Information '.$label.' - {{app_name}}',
                     'content' => $this->template($label, $action), 'status' => true, 'locale' => 'en',
                 ]),
             };
-            $pushTemplate = WebPushTemplate::updateOrCreate(['name' => $code], [
-                'subject' => 'Banking Information ' . $label,
-                'body' => match ($action) {
-                    'approved' => 'Banking details for {{restaurant_name}} were approved on {{reviewed_at}}.',
-                    'rejected' => 'Banking details for {{restaurant_name}} were rejected. Reason: {{rejection_reason}}. Please update and resubmit.',
-                    'submitted' => '{{restaurant_name}} submitted banking and company details on {{updated_at}}. The banking step is awaiting review.',
-                    default => '{{restaurant_name}} updated banking and company details on {{updated_at}}. The banking step has been resubmitted for review.',
-                },
-                'variables' => collect($notification->getAvailableVariables())
-                    ->map(fn ($description, $name) => ['name' => $name, 'description' => $description])
-                    ->values()->all(),
-                'is_active' => true,
-            ]);
+            $pushTemplate = WebPushTemplateCatalog::seed($code);
             $channel = NotificationChannel::where('name', 'email')->first();
             if ($channel) {
                 NotificationMapping::updateOrCreate(['event_id' => $event->id, 'channel_id' => $channel->id], [

@@ -3,14 +3,14 @@
 @section('title', 'KYC Types')
 
 @section('breadcrumbs')
-@php
-    $breadcrumbs = [
-        ['label' => 'Dashboard', 'url' => route('dashboard.index')],
-        ['label' => 'System Settings', 'url' => route('settings.index') ],
-        ['label' => 'KYC Types'],
-    ];
-@endphp
-<x-breadcrumbs :breadcrumbs="$breadcrumbs" :name="'KYC Types'" />
+    @php
+        $breadcrumbs = [
+            ['label' => 'Dashboard', 'url' => route('dashboard.index')],
+            ['label' => 'System Settings', 'url' => route('settings.index')],
+            ['label' => 'KYC Types'],
+        ];
+    @endphp
+    <x-breadcrumbs :breadcrumbs="$breadcrumbs" name="KYC Types" />
 @endsection
 
 @section('content')

@@ -2,13 +2,13 @@
 @section('title', 'Faqs')
 
 @section('breadcrumbs')
-@php
-    $breadcrumbs = [
-        ['label' => 'Dashboard', 'url' => route('dashboard.index')],
-        ['label' => 'FAQs', 'url' => route('admin.faqs.index')],
-    ];
-@endphp
-<x-breadcrumbs :breadcrumbs="$breadcrumbs" :name="'FAQs'" />
+    @php
+        $breadcrumbs = [
+            ['label' => 'Dashboard', 'url' => route('dashboard.index')],
+            ['label' => 'FAQs'],
+        ];
+    @endphp
+    <x-breadcrumbs :breadcrumbs="$breadcrumbs" name="FAQs" />
 @endsection
 
 @section('content')

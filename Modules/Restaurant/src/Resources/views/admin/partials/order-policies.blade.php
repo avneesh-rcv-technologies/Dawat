@@ -76,6 +76,7 @@
                 @if($freeDeliveryEnabled)
                     <div><dt>Minimum for free delivery</dt><dd>{{ $freeThreshold !== null ? fn_format_site_currency((float) $freeThreshold) : 'Not configured' }}</dd></div>
                 @endif
+                <div><dt>Minimum advance notice (delivery / pickup)</dt><dd>{{ (int) ($policyRestaurant->minimum_advance_notice_hours ?? \Modules\Restaurant\Services\RestaurantDeliveryPolicy::DEFAULT_MINIMUM_ADVANCE_NOTICE_HOURS) }} hours</dd></div>
                 <div><dt>Pickup delivery charge</dt><dd>{{ fn_format_site_currency(0) }}</dd></div>
             </dl>
             <p class="policy-note">

@@ -3,18 +3,30 @@
         .dataview-table { width: 100%; max-width: 100%; min-width: 0; overflow: hidden; border: 1px solid #EEE9E4; border-radius: 14px; background: #fff; box-shadow: 0 4px 14px rgb(17 17 17 / 5%); }
         .dataview-table-scroll { width: 100%; max-width: 100%; min-width: 0; overflow: auto; overscroll-behavior-x: contain; scrollbar-color: #D9D1CA #FAF8F6; scrollbar-width: thin; }
         .dataview-table-scroll:focus-visible { outline: 3px solid #FFB088; outline-offset: -3px; }
-        .dataview-table-scroll table { width: 100%; min-width: 760px; border-collapse: separate; border-spacing: 0; }
+        .dataview-table-scroll table { width: 100%; min-width: 760px; table-layout: auto; border-collapse: separate; border-spacing: 0; }
         .dataview-table-scroll thead { background: #FBF8F5; }
         .dataview-table-scroll th { position: sticky; top: 0; z-index: 1; white-space: nowrap; padding: 14px 16px !important; border-bottom: 1px solid #EEE9E4; color: #6B6560 !important; font-size: 10px; font-weight: 700 !important; letter-spacing: .075em; }
-        .dataview-table-scroll th:first-child { width: 48px; }
+        .dataview-table-scroll th:first-child { width: 48px; min-width: 48px; }
+        .dataview-table-scroll th:last-child, .dataview-table-scroll td:last-child { width: 1%; white-space: nowrap; }
         .dataview-table-scroll th a { gap: 4px; text-decoration: none; }
         .dataview-table-scroll th a:hover { color: #FF6210; }
+        .dataview-table-scroll th a > span { flex-shrink: 0; }
         .dataview-table-scroll tbody tr { transition: background-color .15s ease; }
         .dataview-table-scroll tbody tr:hover { background: #FFF8F4; }
         .dataview-table-scroll tbody tr:last-child td { border-bottom: 0; }
-        .dataview-table-scroll tbody td { padding: 13px 16px; border-bottom: 1px solid #F2EEEA; }
+        .dataview-table-scroll tbody td { padding: 13px 16px; border-bottom: 1px solid #F2EEEA; vertical-align: middle; }
         .dataview-table-scroll tbody td:first-child { width: 48px; }
-        .dataview-table-scroll .dataview-table-cell { min-width: 112px; max-width: 340px; white-space: normal; overflow-wrap: anywhere; vertical-align: middle; color: #2A2623; line-height: 1.45; }
+        .dataview-table-scroll .dataview-table-cell { white-space: normal; word-break: normal; overflow-wrap: anywhere; color: #2A2623; line-height: 1.5; }
+        /* Bound the content, rather than the table cell: auto-layout tables can ignore a cell's max-width. */
+        .dataview-cell-content { width: max-content; min-width: 128px; max-width: 320px; }
+        .dataview-cell-content > * { min-width: 0; max-width: 100%; }
+        .dataview-cell-content :is(img, video) { max-width: 100%; height: auto; }
+        .dataview-table-cell[data-column-type="integer"] .dataview-cell-content,
+        .dataview-table-cell[data-column-type="decimal"] .dataview-cell-content,
+        .dataview-table-cell[data-column-type="boolean"] .dataview-cell-content,
+        .dataview-table-cell[data-column-type="date"] .dataview-cell-content,
+        .dataview-table-cell[data-column-type="datetime"] .dataview-cell-content { min-width: 0; max-width: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .dataview-cell-content .rounded-full { width: max-content; max-width: 100%; }
         .dataview-table-scroll tbody tr:hover .dataview-table-cell { color: #111111; }
         .dataview-table-actions { display: flex; align-items: center; flex-wrap: nowrap; gap: 6px; }
         .dataview-table-actions > * { flex-shrink: 0; }
@@ -111,8 +123,8 @@
 
                     @foreach($data['columns'] as $column)
                     @if($column['visibility'])
-                    <td class="dataview-table-cell px-6 py-4 text-sm text-[var(--color-text-primary)]">
-                        {!! $record->{$column['index']} !!}
+                    <td class="dataview-table-cell px-6 py-4 text-sm text-[var(--color-text-primary)]" data-column-type="{{ $column['type'] ?? 'string' }}">
+                        <div class="dataview-cell-content">{!! $record->{$column['index']} !!}</div>
                     </td>
                     @endif
                     @endforeach

@@ -17,7 +17,7 @@ class CreateUserCommand extends Command
                             {--guard= : The guard to create user for (admin or customer)} 
                             {--name= : User\'s full name} 
                             {--email= : User\'s email} 
-                            {--password= : User\'s password (8-16 chars, uppercase, lowercase, number and symbol)}
+                            {--password= : User\'s password (8-12 chars, uppercase, lowercase, number and symbol)}
                             {--role= : Role name to assign; defaults to the selected guard} 
                             {--verified : Mark email as verified} 
                             {--force : Skip confirmation}';
@@ -47,7 +47,7 @@ class CreateUserCommand extends Command
             // Get or ask for user details
             $name = $this->option('name') ?: $this->ask('Enter user name');
             $email = $this->option('email') ?: $this->ask('Enter user email');
-            $password = $this->option('password') ?: $this->secret('Enter user password (8-16 characters, uppercase, lowercase, number and symbol)');
+            $password = $this->option('password') ?: $this->secret('Enter user password (8-12 characters, uppercase, lowercase, number and symbol)');
 
             $roleName = $this->option('role') ?: Str::title($guard);
 

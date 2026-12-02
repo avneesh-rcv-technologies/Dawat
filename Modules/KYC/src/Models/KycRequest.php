@@ -2,6 +2,7 @@
 
 namespace Modules\KYC\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -19,6 +20,8 @@ class KycRequest extends Model
     ];
 
     protected $casts = [
+        'message' => DecodedText::class,
+        'title' => DecodedText::class,
         'due_date' => 'date',
     ];
 

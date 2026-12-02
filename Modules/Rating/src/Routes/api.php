@@ -30,3 +30,16 @@ Route::prefix('api/v1')->name('api.')->group(function () {
 
 
 // Api\HomeController will be generated automatically by the module generator
+
+// Food-item review moderation, scoped to the authenticated restaurant owner.
+Route::prefix('api/restaurant/ratings')->name('api.restaurant.ratings.')
+    ->middleware([
+        \Modules\Rating\Http\Middleware\OwnerRatingApiResponse::class,
+        \Modules\Restaurant\Http\Middleware\OnboardingApiSession::class,
+        'auth:admin,sanctum',
+    ])->controller(\Modules\Rating\Http\Controllers\Api\OwnerFoodRatingController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('{id}', 'show')->whereNumber('id')->name('show');
+        Route::patch('{id}/status', 'updateStatus')->middleware('throttle:rating-decisions')->whereNumber('id')->name('status');
+        Route::delete('{id}', 'destroy')->whereNumber('id')->name('destroy');
+    });

@@ -51,7 +51,7 @@ class Template extends DataGrid
 
         $this->addColumn([
             'index' => 'name',
-            'label' => 'Name',
+            'label' => 'Template name',
             'type' => 'string',
             'searchable' => true,
             'filterable' => true,
@@ -60,7 +60,7 @@ class Template extends DataGrid
 
         $this->addColumn([
             'index' => 'subject',
-            'label' => 'Subject',
+            'label' => 'Notification title',
             'type' => 'string',
             'searchable' => true,
             'filterable' => true,
@@ -69,7 +69,7 @@ class Template extends DataGrid
 
         $this->addColumn([
             'index' => 'body',
-            'label' => 'Body',
+            'label' => 'Notification message',
             'type' => 'string',
             'searchable' => true,
             'filterable' => true,
@@ -102,27 +102,27 @@ class Template extends DataGrid
      */
     public function prepareActions()
     {
-        if (bouncer(\Illuminate\Support\Facades\Auth::getDefaultDriver())->hasPermission('push-notification-template.edit')) {
-            $this->addAction([
-                'icon' => 'edit',
-                'title' => 'Update Template',
-                'method' => 'GET',
-                'url' => function ($row) {
-                    return route('push-notification-template.edit', $row->id);
-                },
-            ]);
-        }
+        // if (bouncer(\Illuminate\Support\Facades\Auth::getDefaultDriver())->hasPermission('push-notification-template.edit')) {
+        //     $this->addAction([
+        //         'icon' => 'edit',
+        //         'title' => 'Update Template',
+        //         'method' => 'GET',
+        //         'url' => function ($row) {
+        //             return route('push-notification-template.edit', $row->id);
+        //         },
+        //     ]);
+        // }
 
-        if (bouncer(\Illuminate\Support\Facades\Auth::getDefaultDriver())->hasPermission('push-notification-template.destroy')) {
-            $this->addAction([
-                'icon' => 'delete',
-                'title' => 'Delete',
-                'method' => 'DELETE',
-                'url' => function ($row) {
-                    return route('push-notification-template.destroy', $row->id);
-                },
-            ]);
-        }
+        // if (bouncer(\Illuminate\Support\Facades\Auth::getDefaultDriver())->hasPermission('push-notification-template.destroy')) {
+        //     $this->addAction([
+        //         'icon' => 'delete',
+        //         'title' => 'Delete',
+        //         'method' => 'DELETE',
+        //         'url' => function ($row) {
+        //             return route('push-notification-template.destroy', $row->id);
+        //         },
+        //     ]);
+        // }
     }
 
     /**
@@ -132,14 +132,14 @@ class Template extends DataGrid
      */
     public function prepareMassActions()
     {
-        if (bouncer(\Illuminate\Support\Facades\Auth::getDefaultDriver())->hasPermission('push-notification-template.create')) {
-            $this->addMassAction([
-                'icon' => 'add',
-                'title' => 'Create Template',
-                'method' => 'GET',
-                'action' => 'text-amber-100 bg-primary-100',
-                'url' => 'push-notification-template.create',
-            ]);
-        }
+        // if (bouncer(\Illuminate\Support\Facades\Auth::getDefaultDriver())->hasPermission('push-notification-template.create')) {
+        //     $this->addMassAction([
+        //         'icon' => 'add',
+        //         'title' => 'Create Template',
+        //         'method' => 'GET',
+        //         'action' => 'text-amber-100 bg-primary-100',
+        //         'url' => 'push-notification-template.create',
+        //     ]);
+        // }
     }
 }

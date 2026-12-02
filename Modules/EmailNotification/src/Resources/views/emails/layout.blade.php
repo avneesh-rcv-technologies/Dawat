@@ -149,6 +149,7 @@
                 @if($footer)
                 <tr><td align="center" style="padding:12px 16px 0;font-size:12px;line-height:21px;color:#8f8f8f;">{!! $footer !!}</td></tr>
                 @endif
+                @include('emailnotification::emails.partials.support-footer')
                 <tr><td align="center" style="padding:12px 16px 0;font-size:11px;line-height:20px;color:#777777;">&copy; {!! $year !!} Dawat. All rights reserved.</td></tr>
             </table>
         </td></tr>

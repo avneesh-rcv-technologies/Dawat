@@ -54,6 +54,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const tax = document.getElementById('food-item-tax');
     const description = document.getElementById('food-item-description');
     const addButton = document.getElementById('add-serving-option');
+    const priceFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
     let nextIndex = Math.max(-1, ...Array.from(container.querySelectorAll('[name]')).map(input => Number(input.name.match(/^serving_options\[(\d+)\]/)?.[1] ?? -1))) + 1;
 
     function refreshOptions() {
@@ -104,7 +105,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 summary.textContent = 'Enter a price to preview the tax and total.';
             } else if (Number.isFinite(effective) && effective >= 0 && (discount.value === '' || effective < price) && Number.isFinite(rate) && rate >= 0 && rate <= 100) {
                 const taxAmount = Math.round((effective * rate / 100 + Number.EPSILON) * 100) / 100;
-                summary.textContent = `Tax (${rate}%): ${taxAmount.toFixed(2)} · Price including tax: ${(effective + taxAmount).toFixed(2)}${type?.pricing_basis === 'per_person' ? ' per person' : ''}`;
+                summary.textContent = `Tax (${rate}%): ${priceFormatter.format(taxAmount)} · Price including tax: ${priceFormatter.format(effective + taxAmount)}${type?.pricing_basis === 'per_person' ? ' per person' : ''}`;
             } else {
                 summary.textContent = '';
             }

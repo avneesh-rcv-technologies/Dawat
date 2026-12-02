@@ -2,6 +2,8 @@
 
 namespace Modules\Twilio\Models;
 
+use Modules\Core\Casts\DecodedText;
+
 use Illuminate\Database\Eloquent\Model;
 // use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -21,6 +23,7 @@ class SmsTemplate extends Model
     ];
 
     protected $casts = [
+        'name' => DecodedText::class,
         'is_active' => 'boolean',
         'variables' => 'array'
     ];

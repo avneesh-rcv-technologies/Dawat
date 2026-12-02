@@ -85,12 +85,12 @@
                             <div class="icon-wrapper">
                                 <i class="fas fa-lock"></i>
                             </div>
-                            <input id="password" name="password" type="password" required minlength="8" maxlength="16" autocomplete="new-password"
+                            <input id="password" name="password" type="password" required minlength="{{ \App\Rules\StrongPassword::MIN_LENGTH }}" maxlength="{{ \App\Rules\StrongPassword::MAX_LENGTH }}" pattern="{{ \App\Rules\StrongPassword::HTML_PATTERN }}" title="{{ \App\Rules\StrongPassword::DESCRIPTION }}" autocomplete="new-password"
                                 aria-describedby="reset-password-help reset-password-error" aria-invalid="false"
                                 class="login-input" placeholder="Enter new password">
                             <button type="button" class="toggle-password" data-password-toggle="password" aria-label="Show new password" aria-pressed="false"><i class="fas fa-eye" aria-hidden="true"></i></button>
                         </div>
-                        <p id="reset-password-help" class="password-help">Use 8–16 characters with uppercase and lowercase letters, a number, and a special character.</p>
+                        <p id="reset-password-help" class="password-help">Use 8–12 characters with uppercase and lowercase letters, a number, and a special character.</p>
                         <p id="reset-password-error" class="password-error" aria-live="polite">@error('password'){{ $message }}@enderror</p>
                     </div>
 
@@ -102,7 +102,7 @@
                             <div class="icon-wrapper">
                                 <i class="fas fa-lock"></i>
                             </div>
-                            <input id="password_confirmation" name="password_confirmation" type="password" required minlength="8" maxlength="16" autocomplete="new-password"
+                            <input id="password_confirmation" name="password_confirmation" type="password" required minlength="{{ \App\Rules\StrongPassword::MIN_LENGTH }}" maxlength="{{ \App\Rules\StrongPassword::MAX_LENGTH }}" pattern="{{ \App\Rules\StrongPassword::HTML_PATTERN }}" title="{{ \App\Rules\StrongPassword::DESCRIPTION }}" autocomplete="new-password"
                                 aria-describedby="reset-confirmation-error" aria-invalid="false"
                                 class="login-input" placeholder="Confirm new password">
                             <button type="button" class="toggle-password" data-password-toggle="password_confirmation" aria-label="Show confirmed password" aria-pressed="false"><i class="fas fa-eye" aria-hidden="true"></i></button>

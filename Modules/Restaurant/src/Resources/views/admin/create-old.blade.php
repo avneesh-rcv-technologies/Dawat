@@ -137,8 +137,8 @@ $activeTab = session('tab', 'general');
 
                     <div class="form-group">
                         <label class="form-label">Phone Number <span class="text-red-500">*</span></label>
-                        <input name="phone" type="tel" class="input-field @error('phone') input-error @enderror"
-                            value="{{ old('phone', $restaurant->phone ?? '') }}" placeholder="+1 (555) 123-4567">
+                        <input name="phone" type="tel" pattern="{{ \Modules\Core\Rules\PhoneNumber::HTML_PATTERN }}" title="Enter a phone number with exactly 10 digits." class="input-field @error('phone') input-error @enderror"
+                            value="{{ old('phone', $restaurant->phone ?? '') }}" placeholder="555-123-4567">
                         @error('phone')
                         <p class="error-message">{{ $message }}</p>
                         @enderror
@@ -162,7 +162,7 @@ $activeTab = session('tab', 'general');
                     <div class="form-group md:col-span-2">
                         <label class="form-label">Password <span class="text-red-500">*</span></label>
                         <div class="relative">
-                            <input type="password" name="password"
+                            <input type="password" name="password" minlength="{{ \App\Rules\StrongPassword::MIN_LENGTH }}" maxlength="{{ \App\Rules\StrongPassword::MAX_LENGTH }}" pattern="{{ \App\Rules\StrongPassword::HTML_PATTERN }}" title="{{ \App\Rules\StrongPassword::DESCRIPTION }}"
                                 class="input-field @error('password') input-error @enderror pr-10"
                                 placeholder="Enter secure password">
                             <button type="button"

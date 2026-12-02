@@ -132,7 +132,7 @@
                             <!-- Password -->
                             <div class="profile-field mb-5 relative">
                                 <label for="password" class="custom-label">New password</label>
-                                <input type="password" name="password" id="password" 
+                                <input type="password" name="password" minlength="{{ \App\Rules\StrongPassword::MIN_LENGTH }}" maxlength="{{ \App\Rules\StrongPassword::MAX_LENGTH }}" pattern="{{ \App\Rules\StrongPassword::HTML_PATTERN }}" title="{{ \App\Rules\StrongPassword::DESCRIPTION }}" id="password"
                                         class="input-field" autocomplete="new-password" readonly
                                         placeholder="Enter new password">
                                 
@@ -142,7 +142,7 @@
                             <!-- Confirm Password -->
                             <div class="profile-field mb-5 relative">
                                 <label for="password_confirmation" class="custom-label">Confirm new password</label>
-                                <input type="password" name="password_confirmation" 
+                                <input type="password" name="password_confirmation" minlength="{{ \App\Rules\StrongPassword::MIN_LENGTH }}" maxlength="{{ \App\Rules\StrongPassword::MAX_LENGTH }}" pattern="{{ \App\Rules\StrongPassword::HTML_PATTERN }}" title="{{ \App\Rules\StrongPassword::DESCRIPTION }}"
                                         id="password_confirmation"
                                         class="input-field" autocomplete="new-password" readonly
                                         placeholder="Confirm new password">

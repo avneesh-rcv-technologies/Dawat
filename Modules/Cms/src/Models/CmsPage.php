@@ -2,7 +2,7 @@
 
 namespace Modules\Cms\Models;
 
-use Illuminate\Database\Eloquent\Casts\Attribute;
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
@@ -21,6 +21,10 @@ class CmsPage extends Model
     ];
 
     protected $casts = [
+        'meta_title' => DecodedText::class,
+        'meta_keywords' => DecodedText::class,
+        'page_title' => DecodedText::class,
+        'meta_description' => DecodedText::class,
         'status' => 'boolean',
     ];
 
@@ -57,6 +61,4 @@ class CmsPage extends Model
             }
         });
     }
-
-       
 }

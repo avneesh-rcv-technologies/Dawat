@@ -112,6 +112,21 @@ class RegisterMenu
      */
     public function getMenu(): array
     {
-        return $this->menu;
+        return $this->sortItems($this->menu);
+    }
+
+    private function sortItems(array $items): array
+    {
+        foreach ($items as &$item) {
+            if (isset($item['children']) && is_array($item['children'])) {
+                $item['children'] = $this->sortItems($item['children']);
+            }
+        }
+        unset($item);
+
+        // Explicit positions take priority; ties retain their declared order.
+        usort($items, fn ($left, $right) => ($left['position'] ?? PHP_INT_MAX) <=> ($right['position'] ?? PHP_INT_MAX));
+
+        return $items;
     }
 }

@@ -7,9 +7,13 @@ use Modules\Restaurant\Models\Restaurant;
 
 class RestaurantDeliveryPolicy
 {
+    public const DEFAULT_MINIMUM_ADVANCE_NOTICE_HOURS = 1;
+
     public static function rules(): array
     {
         return [
+            ...RestaurantOrderLimits::rules(),
+            'minimum_advance_notice_hours' => ['sometimes', 'required', 'integer', 'min:0', 'max:8760'],
             'delivery_radius_miles' => ['sometimes', 'nullable', 'numeric', 'decimal:0,2', 'gt:0', 'max:999999.99'],
             'delivery_cost_per_mile' => ['sometimes', 'required', 'numeric', 'decimal:0,2', 'min:0', 'max:999999.99'],
             'free_delivery_enabled' => ['sometimes', 'required', 'boolean'],
@@ -31,6 +35,9 @@ class RestaurantDeliveryPolicy
             $messages["{$field}.min"] = "{$label} cannot be negative.";
             $messages["{$field}.max"] = "{$label} cannot exceed 999,999.99.";
         }
+        $messages['minimum_advance_notice_hours.integer'] = 'Minimum advance notice must be a whole number of hours.';
+        $messages['minimum_advance_notice_hours.min'] = 'Minimum advance notice cannot be negative.';
+        $messages['minimum_advance_notice_hours.max'] = 'Minimum advance notice cannot exceed 8,760 hours.';
         $messages['delivery_radius_miles.gt'] = 'Delivery radius must be greater than zero miles.';
 
         return $messages;

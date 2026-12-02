@@ -2,6 +2,7 @@
 
 namespace Modules\FoodManagements\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -55,6 +56,7 @@ class FoodItemServingOption extends Model
     ];
 
     protected $casts = [
+        'serving_name' => DecodedText::class,
         'min_guests' => 'integer',
         'max_guests' => 'integer',
         'quantity' => 'decimal:2',
@@ -69,4 +71,5 @@ class FoodItemServingOption extends Model
     {
         return $this->belongsTo(FoodItem::class);
     }
+
 }

@@ -40,12 +40,12 @@
                             </table>
                         </td></tr>
                         <tr><td style="padding:24px 28px 0;font-size:14px;line-height:24px;color:#bdbdbd;">Return to the verification screen to enter your code. If it has expired, request a new code to continue.</td></tr>
-                        <tr><td style="padding:20px 28px 0;font-size:13px;line-height:23px;color:#bdbdbd;">If you need help with your account, please <a href="{{ $supportUrl }}" style="color:#ff9a66;text-decoration:underline;">contact support</a>.</td></tr>
                         <tr><td style="padding:30px 28px 32px;font-size:14px;line-height:24px;color:#aaaaaa;">See you at the table,<br><strong style="color:#ffffff;font-weight:bold;">The Dawat Team</strong></td></tr>
                     </table>
                 </td></tr>
                 <tr><td align="center" style="padding:28px 16px 0;font-family:Georgia,'Times New Roman',serif;font-size:20px;line-height:28px;color:#d6d6d6;">Good food brings people together.</td></tr>
                 <tr><td align="center" style="padding:12px 16px 0;font-size:12px;line-height:21px;color:#8f8f8f;">You received this email because a verification code was requested for your Dawat account.</td></tr>
+                @include('emailnotification::emails.partials.support-footer')
                 <tr><td align="center" style="padding:12px 16px 0;font-size:11px;line-height:20px;color:#777777;">&copy; {{ $currentYear }} Dawat. All rights reserved.</td></tr>
             </table>
         </td></tr>

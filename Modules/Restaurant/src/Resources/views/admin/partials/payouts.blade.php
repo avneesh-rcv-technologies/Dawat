@@ -1,11 +1,16 @@
 @php
     $payoutRows = $payoutData['rows'];
+    $payoutActor = auth('admin')->user();
+    $canUpdatePayouts = $payoutActor && app(\Modules\Orders\Services\OrderCommissionAccess::class)->canUpdate($payoutActor);
     $payoutFilters = $payoutData['filters'];
     $exportFilters = \Illuminate\Support\Arr::except($payoutFilters, ['payout_page', 'payout_per_page']);
     $payoutColumns = ['order' => 'Order number', 'date' => 'Calculated at', 'amount' => 'Order amount', 'refunded' => 'Refunded', 'rate' => 'Commission %', 'reversed' => 'Reversed', 'commission' => 'Net commission', 'payable' => 'Restaurant payable', 'paid' => 'Paid', 'currency' => 'Currency', 'status' => 'Status'];
+    $payoutPageRoute = ($ownerPayoutPage ?? false) ? 'admin.restaurant.payouts.index' : 'admin.restaurant.view';
+    $payoutPageParameters = ($ownerPayoutPage ?? false) ? [] : ['id' => $restaurant->id, 'tab' => 'payouts'];
+    $payoutPageUrl = route($payoutPageRoute, $payoutPageParameters);
     $sortColumn = $payoutFilters['payout_sort'] ?? 'date';
     $sortDirection = $payoutFilters['payout_direction'] ?? 'desc';
-    $sortLink = static fn ($key) => route('admin.restaurant.view', array_merge(['id' => $restaurant->id], request()->except(['id', 'payout_page', 'format']), ['tab' => 'payouts', 'payout_sort' => $key, 'payout_direction' => $sortColumn === $key && $sortDirection === 'asc' ? 'desc' : 'asc'])) . '#restaurant-payouts';
+    $sortLink = static fn ($key) => route($payoutPageRoute, array_merge(request()->except(['id', 'tab', 'payout_page', 'format']), $payoutPageParameters, ['payout_sort' => $key, 'payout_direction' => $sortColumn === $key && $sortDirection === 'asc' ? 'desc' : 'asc'])) . '#restaurant-payouts';
 @endphp
 <section id="restaurant-payouts" class="restaurant-payouts" aria-labelledby="restaurant-payouts-heading">
     <header class="rp-heading">
@@ -18,8 +23,8 @@
         @endif
     </header>
     @if($errors->any())<div class="rp-errors" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
-    <form class="rp-filters" method="GET" action="{{ route('admin.restaurant.view', $restaurant->id) }}#restaurant-payouts">
-        <input type="hidden" name="tab" value="payouts">
+    <form class="rp-filters" method="GET" action="{{ $payoutPageUrl }}#restaurant-payouts">
+        @unless($ownerPayoutPage ?? false)<input type="hidden" name="tab" value="payouts">@endunless
         <input type="hidden" name="payout_per_page" value="{{ $payoutRows->perPage() }}">
         <input type="hidden" name="payout_sort" value="{{ $sortColumn }}">
         <input type="hidden" name="payout_direction" value="{{ $sortDirection }}">
@@ -31,15 +36,16 @@
         <div><label for="payout-from">Calculated from</label><input id="payout-from" type="date" name="payout_from" value="{{ $payoutFilters['payout_from'] ?? '' }}"></div>
         <div><label for="payout-to">Calculated to</label><input id="payout-to" type="date" name="payout_to" value="{{ $payoutFilters['payout_to'] ?? '' }}"></div>
         <div class="rp-currency-field"><label for="payout-currency">Currency</label><input id="payout-currency" name="payout_currency" value="{{ $payoutFilters['payout_currency'] ?? '' }}" maxlength="3" pattern="[A-Za-z]{3}" placeholder="All"></div>
-        <div class="rp-filter-actions"><button type="submit" class="rp-button rp-button-primary">Apply filters</button><a href="{{ route('admin.restaurant.view', ['id' => $restaurant->id, 'tab' => 'payouts']) }}#restaurant-payouts" class="rp-reset">Reset</a></div>
+        <div class="rp-filter-actions"><button type="submit" class="rp-button rp-button-primary">Apply filters</button><a href="{{ $payoutPageUrl }}#restaurant-payouts" class="rp-reset">Reset</a></div>
     </form>
-    <div class="rp-ledger-toolbar"><span><i class="fas fa-table" aria-hidden="true"></i> Commission ledger</span><span>{{ number_format($payoutRows->total()) }} {{ $payoutRows->total() === 1 ? 'record' : 'records' }} <span aria-hidden="true">·</span> Read-only <span aria-hidden="true">·</span> Amounts in row currency</span></div>
+    <div class="rp-ledger-toolbar"><span><i class="fas fa-table" aria-hidden="true"></i> Commission ledger</span><span>{{ number_format($payoutRows->total()) }} {{ $payoutRows->total() === 1 ? 'record' : 'records' }} <span aria-hidden="true">·</span> {{ $canUpdatePayouts ? 'Update status in each row' : 'Read-only' }} <span aria-hidden="true">·</span> Amounts in row currency</span></div>
+    @if($canUpdatePayouts)<p class="rp-status-note">Marking a payout as processed records the full restaurant payable amount as paid.</p>@endif
     <div class="rp-sheet-scroll" tabindex="0" role="region" aria-label="Scrollable restaurant payout ledger">
         <table class="rp-sheet">
             <caption class="rp-sr-only">Restaurant payout and commission records. Column headings can be selected to sort. Downloads include all records matching the filters.</caption>
             <thead>
-                <tr class="rp-column-letters" aria-hidden="true"><th class="rp-row-number"></th>@foreach(array_keys($payoutColumns) as $payoutKey)<th class="{{ $loop->first ? 'rp-frozen-order' : '' }}">{{ chr(65 + $loop->index) }}</th>@endforeach</tr>
-                <tr class="rp-column-headings"><th scope="col" class="rp-row-number">#</th>@foreach($payoutColumns as $payoutKey => $payoutLabel)<th scope="col" class="{{ $loop->first ? 'rp-frozen-order' : '' }} {{ in_array($payoutKey, ['order', 'date', 'currency', 'status'], true) ? '' : 'rp-number' }}" aria-sort="{{ $sortColumn === $payoutKey ? ($sortDirection === 'asc' ? 'ascending' : 'descending') : 'none' }}"><a href="{{ $sortLink($payoutKey) }}">{{ $payoutLabel }} @if($sortColumn === $payoutKey)<i class="fas fa-arrow-{{ $sortDirection === 'asc' ? 'up' : 'down' }}" aria-hidden="true"></i>@endif</a></th>@endforeach</tr>
+                <tr class="rp-column-letters" aria-hidden="true"><th class="rp-row-number"></th>@foreach(array_keys($payoutColumns) as $payoutKey)<th class="{{ $loop->first ? 'rp-frozen-order' : '' }}">{{ chr(65 + $loop->index) }}</th>@endforeach<th class="rp-actions">{{ chr(65 + count($payoutColumns)) }}</th></tr>
+                <tr class="rp-column-headings"><th scope="col" class="rp-row-number">#</th>@foreach($payoutColumns as $payoutKey => $payoutLabel)<th scope="col" class="{{ $loop->first ? 'rp-frozen-order' : '' }} {{ in_array($payoutKey, ['order', 'date', 'currency', 'status'], true) ? '' : 'rp-number' }}" aria-sort="{{ $sortColumn === $payoutKey ? ($sortDirection === 'asc' ? 'ascending' : 'descending') : 'none' }}"><a href="{{ $sortLink($payoutKey) }}">{{ $payoutLabel }} @if($sortColumn === $payoutKey)<i class="fas fa-arrow-{{ $sortDirection === 'asc' ? 'up' : 'down' }}" aria-hidden="true"></i>@endif</a></th>@endforeach<th scope="col" class="rp-actions">Action</th></tr>
             </thead>
             <tbody>
                 @forelse($payoutRows as $payout)
@@ -55,9 +61,23 @@
                         <td class="rp-number rp-key-value">{{ fn_format_currency_amount((float) $payout->final_payable_amount, $payout->currency) }}</td>
                         <td class="rp-number">{{ fn_format_currency_amount((float) $payout->paid_amount, $payout->currency) }}</td>
                         <td><span class="rp-currency">{{ fn_get_currency_symbol($payout->currency) ?? $payout->currency }}</span></td>
-                        <td><a href="{{ route('admin.order-commissions.show', $payout->id) }}" class="rp-status" data-status="{{ $payout->status }}" title="View payout for {{ $payout->order_number }}">{{ ucfirst(str_replace('_', ' ', $payout->status)) }}</a></td>
+                        <td>
+                            @if($canUpdatePayouts && !$payout->isStatusLocked())
+                                <form class="rp-status-form" action="{{ route('admin.order-commissions.update', $payout->id) }}" method="POST" data-current-status="{{ $payout->status }}">
+                                    @csrf
+                                    @method('PATCH')
+                                    <label class="rp-sr-only" for="payout-status-{{ $payout->id }}">Payout status for {{ $payout->order_number }}</label>
+                                    <select id="payout-status-{{ $payout->id }}" name="status">@foreach($payout->availableStatuses() as $availableStatus)<option value="{{ $availableStatus }}" @selected($payout->status === $availableStatus)>{{ ucfirst(str_replace('_', ' ', $availableStatus)) }}</option>@endforeach</select>
+                                    <button type="submit" class="rp-button rp-button-primary">Update</button>
+                                    <p class="rp-status-feedback" role="status" aria-live="polite"></p>
+                                </form>
+                            @else
+                                <a href="{{ route('admin.order-commissions.show', $payout->id) }}" class="rp-status" data-status="{{ $payout->status }}" title="View payout for {{ $payout->order_number }}">{{ ucfirst(str_replace('_', ' ', $payout->status)) }}</a>
+                            @endif
+                        </td>
+                        <td class="rp-actions"><a href="{{ route('admin.order-commissions.show', $payout->id) }}" class="rp-view-link" aria-label="View payout for {{ $payout->order_number }}"><i class="fas fa-eye" aria-hidden="true"></i> View</a></td>
                     </tr>
-                @empty<tr><td colspan="12" class="rp-empty"><i class="fas fa-table" aria-hidden="true"></i><strong>No payout records found</strong><span>Try another status or date range. Commissions appear after an eligible order is paid.</span></td></tr>@endforelse
+                @empty<tr><td colspan="13" class="rp-empty"><i class="fas fa-table" aria-hidden="true"></i><strong>No payout records found</strong><span>Try another status or date range. Commissions appear after an eligible order is paid.</span></td></tr>@endforelse
             </tbody>
             @if($payoutData['totals']->isNotEmpty())
                 <tfoot>
@@ -75,6 +95,7 @@
                             <td class="rp-number">{{ fn_format_currency_amount((float) $payoutTotal->paid_amount, $payoutTotal->currency) }}</td>
                             <td><span class="rp-currency">{{ fn_get_currency_symbol($payoutTotal->currency) ?? $payoutTotal->currency }}</span></td>
                             <td>All matching rows</td>
+                            <td class="rp-actions">—</td>
                         </tr>
                     @endforeach
                 </tfoot>
@@ -84,8 +105,8 @@
     <div class="rp-sheet-footer"><span class="rp-sheet-tab"><i class="fas fa-table" aria-hidden="true"></i> Payouts</span><span>Downloads include all {{ number_format($payoutRows->total()) }} matching records.</span></div>
     <footer class="rp-pagination">
         <div class="rp-pagination-left">
-            <form method="GET" action="{{ route('admin.restaurant.view', $restaurant->id) }}#restaurant-payouts" class="rp-page-size">
-                <input type="hidden" name="tab" value="payouts">
+            <form method="GET" action="{{ $payoutPageUrl }}#restaurant-payouts" class="rp-page-size">
+                @unless($ownerPayoutPage ?? false)<input type="hidden" name="tab" value="payouts">@endunless
                 @foreach(\Illuminate\Support\Arr::except($payoutFilters, ['payout_page', 'payout_per_page']) as $filterName => $filterValue)
                     @if($filterValue !== null && $filterValue !== '')<input type="hidden" name="{{ $filterName }}" value="{{ $filterValue }}">@endif
                 @endforeach
@@ -242,3 +263,71 @@
 @media(max-width:480px) { .restaurant-payouts .rp-pager-button .rp-nav-label { display:none; } .restaurant-payouts .rp-page-count { margin-right:4px; } .restaurant-payouts .rp-pagination-left { gap:10px; } }
 </style>
 @endpush
+
+@push('styles')
+<style>
+.restaurant-payouts .rp-actions{min-width:88px;text-align:center}
+.restaurant-payouts .rp-view-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 10px;border:1px solid #efddce;border-radius:6px;color:#a4400c;background:#fff8f1;font-size:11px;font-weight:600;text-decoration:none}
+.restaurant-payouts .rp-view-link:hover{background:#ffe8d4;border-color:#e8b68f}
+.restaurant-payouts .rp-status-note{padding:10px 24px;margin:0;background:#fffaf4;border-bottom:1px solid #f1dfd0;font-size:11px;color:#76553c}
+.restaurant-payouts .rp-status-form{display:grid;grid-template-columns:minmax(110px,1fr) auto;align-items:center;gap:6px;min-width:200px;max-width:270px;margin:0}
+.restaurant-payouts .rp-status-form select{min-height:34px;width:100%;padding:6px 24px 6px 8px;border:1px solid #e4d6cb;border-radius:6px;background:#fff;font:inherit;font-size:11px}
+.restaurant-payouts .rp-status-form button{min-height:34px;padding:6px 10px;font-size:11px}
+.restaurant-payouts .rp-status-form button:disabled{opacity:.55;cursor:wait}
+.restaurant-payouts .rp-status-feedback{grid-column:1/-1;max-width:260px;white-space:normal;font-size:11px;line-height:1.5;margin:0;color:#a53424}
+</style>
+@endpush
+@once
+@push('scripts')
+<script>
+(() => {
+    document.querySelectorAll('.rp-status-form').forEach(form => {
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            const select = form.querySelector('select');
+            const button = form.querySelector('button');
+            const feedback = form.querySelector('.rp-status-feedback');
+            if (button.disabled) return;
+            feedback.textContent = '';
+            if (select.value === form.dataset.currentStatus) {
+                feedback.textContent = 'Choose a different status to update.';
+                return;
+            }
+            const body = new FormData(form);
+            button.disabled = true;
+            select.disabled = true;
+            button.textContent = 'Updating…';
+            form.setAttribute('aria-busy', 'true');
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    body
+                });
+                const result = await response.json();
+                if (!response.ok || result.success !== true) {
+                    throw new Error(Object.values(result.errors || {}).flat()[0] || result.message || 'Unable to update payout status.');
+                }
+                form.dataset.currentStatus = select.value;
+                feedback.textContent = result.message || 'Payout status updated.';
+                const url = new URL(window.location.href);
+                url.searchParams.set('tab', 'payouts');
+                url.hash = 'restaurant-payouts';
+                // Assigning the same URL with an anchor does not reload the ledger.
+                window.history.replaceState(null, '', url);
+                window.location.reload();
+            } catch (error) {
+                feedback.textContent = error.message || 'Unable to update payout status. Please try again.';
+            } finally {
+                button.disabled = false;
+                select.disabled = false;
+                button.textContent = 'Update';
+                form.removeAttribute('aria-busy');
+            }
+        });
+    });
+})();
+</script>
+@endpush
+@endonce

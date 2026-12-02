@@ -1,6 +1,6 @@
 @php
-    $companyFavicon = fn_get_image('company_favicon', 0);
+    $companyFavicon = fn_get_setting('general.company.favicon');
 @endphp
-@if(is_array($companyFavicon) && ($companyFavicon['object_type'] ?? null) === 'company_favicon' && !empty($companyFavicon['url']))
-    <link rel="icon" href="{{ $companyFavicon['url'] }}" @if(!empty($companyFavicon['mime_type'])) type="{{ $companyFavicon['mime_type'] }}" @endif>
+@if(is_string($companyFavicon) && trim($companyFavicon) !== '')
+    <link rel="icon" href="{{ asset(trim($companyFavicon)) }}">
 @endif

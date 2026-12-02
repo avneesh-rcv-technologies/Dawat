@@ -20,6 +20,7 @@ class RegisterAdminPermissions
                 'admin.restaurant.create' => 'Create Restaurant',
                 'admin.restaurant.edit' => 'Edit Restaurant',
                 'admin.restaurant.view' => 'View Restaurant Details',
+                'admin.restaurant.payouts.index' => 'View Own Restaurant Payouts',
                 'admin.restaurant.delete' => 'Delete Restaurant',
                 'admin.restaurant.store.general' => 'Store Restaurant General Info',
                 'admin.restaurant.update.hours' => 'Update Restaurant Hours',

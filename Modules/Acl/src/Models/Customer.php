@@ -8,6 +8,7 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use Modules\Cart\Traits\HasCart;
 use Modules\Countries\Models\Address;
+use Modules\Core\Casts\DecodedText;
 use Modules\Orders\Models\Order;
 
 class Customer extends Authenticatable
@@ -42,6 +43,7 @@ class Customer extends Authenticatable
     ];
 
     protected $casts = [
+        'name' => DecodedText::class,
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
         'preferred_delivery_date' => 'datetime',
@@ -164,4 +166,5 @@ class Customer extends Authenticatable
 
         return null;
     }
+
 }

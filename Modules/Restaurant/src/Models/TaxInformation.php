@@ -2,6 +2,7 @@
 
 namespace Modules\Restaurant\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -23,6 +24,13 @@ class TaxInformation extends Model
     protected $hidden = ['ssn', 'ein'];
 
     protected $casts = [
+        'company_legal_name' => DecodedText::class,
+        'address' => DecodedText::class,
+        'mailing_city' => DecodedText::class,
+        'full_name' => DecodedText::class,
+        'doing_business_as' => DecodedText::class,
+        'mailing_address' => DecodedText::class,
+        'mailing_state' => DecodedText::class,
         'city_id' => 'integer',
         'state_id' => 'integer',
         'country_id' => 'integer',

@@ -21,6 +21,7 @@ class AdminSeeder extends Seeder
             'profile.edit',
             'profile.update',
             'dashboard.index',
+            'admin.restaurant.payouts.index',
 
             'settings.index',
             'settings.restaurant.working-hours.index',

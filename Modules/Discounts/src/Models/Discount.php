@@ -2,6 +2,7 @@
 
 namespace Modules\Discounts\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
@@ -26,6 +27,8 @@ class Discount extends Model
     ];
 
     protected $casts = [
+        'description' => DecodedText::class,
+        'name' => DecodedText::class,
         'amount' => 'float',
         'is_active' => 'boolean',
         'starts_at' => 'datetime',

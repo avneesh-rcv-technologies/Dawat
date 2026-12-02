@@ -15,8 +15,15 @@ class OrderCommissionAccess
     {
         $actor = auth('admin')->user();
 
-        return $actor instanceof Admin && $actor->status && (
-            app(RestaurantApprovalAccess::class)->isOwner($actor) || $actor->hasPermission('admin.order-commissions.index')
+        return $actor instanceof Admin && app(self::class)->canView($actor);
+    }
+
+    public function canView(Admin $actor): bool
+    {
+        return (bool) $actor->status && $actor->hasPermission(
+            app(RestaurantApprovalAccess::class)->isOwner($actor)
+                ? 'admin.restaurant.payouts.index'
+                : 'admin.order-commissions.index'
         );
     }
 
@@ -25,7 +32,7 @@ class OrderCommissionAccess
         $actor = $request->user('admin') ?? $request->user();
         abort_unless($actor instanceof Admin && $actor->status, 403);
         abort_unless($write ? $this->canUpdate($actor)
-            : (app(RestaurantApprovalAccess::class)->isOwner($actor) || $actor->hasPermission('admin.order-commissions.index')), 403);
+            : $this->canView($actor), 403);
 
         return $actor;
     }

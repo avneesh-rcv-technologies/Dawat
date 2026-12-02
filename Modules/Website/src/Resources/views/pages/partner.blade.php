@@ -98,7 +98,7 @@ they share.</p></div>
                             <select id="restaurant-interest-phone-country" name="phone_country_id" required disabled aria-label="Phone country code" autocomplete="tel-country-code" class="partner-input h-11 rounded-lg bg-white px-2 text-sm text-black" style="width: 100px; flex-shrink: 0;">
                                 <option value="">Code</option>
                             </select>
-                            <input id="restaurant-interest-phone" required type="tel" name="phone" inputmode="numeric" pattern="[0-9]{7,16}" autocomplete="tel-national" minlength="7" maxlength="16" title="Enter a phone number with 7 to 16 digits." placeholder="Phone number" class="partner-input h-11 w-full rounded-lg px-3 text-sm text-black placeholder:text-black/35" style="min-width: 0;">
+                            <input id="restaurant-interest-phone" required type="tel" name="phone" inputmode="numeric" pattern="[0-9]{10}" autocomplete="tel-national" minlength="10" maxlength="10" title="Enter a phone number with exactly 10 digits." placeholder="Phone number" class="partner-input h-11 w-full rounded-lg px-3 text-sm text-black placeholder:text-black/35" style="min-width: 0;">
                         </div>
                         <span data-phone-errors></span>
                     </div>
@@ -147,7 +147,7 @@ they share.</p></div>
                     </div>
                 @endif
                 <p id="restaurant-interest-captcha-error" role="alert" class="partner-field-error"></p>
-                <button type="submit" class="mt-5 h-11 w-full rounded-full bg-[#FF6210] font-urbanist text-sm font-semibold text-white transition-colors hover:bg-[#e0530b]">Submit</button>
+                <button type="submit" class="mt-5 h-11 w-full rounded-full bg-[#FF6210] font-urbanist text-sm font-semibold text-white transition-colors hover:bg-[#e0530b]">Next</button>
                 <p class="mt-4 text-center text-sm text-black/70">Already have an account? <a href="{{ route('website.partner-login') }}" class="underline hover:text-[#FF6210]">Log in</a></p>
             </form>
         </section>
@@ -183,7 +183,7 @@ they share.</p></div>
 
 
 
-        <section class="pb-20 pt-4 md:pb-28">
+        <!-- <section class="pb-20 pt-4 md:pb-28">
             <div data-aos="fade-up" class="mx-auto mb-8 w-[90%] max-w-[820px] text-center"><h2 class="font-newyork text-[36px] leading-tight text-white sm:text-[46px] md:text-[56px]">Restaurants in<br>New York City and Long Island</h2><p class="mt-3 font-urbanist text-sm leading-relaxed text-white/60">See the restaurants already growing with Dawat across New York City and Long Island.</p></div>
             <div id="featured-restaurants" class="overflow-x-auto scrollbar-hide pb-4" role="region" aria-label="Featured restaurants" tabindex="0"> <div class="flex w-max min-w-full gap-3 md:gap-5 px-2 md:px-0 [justify-content:safe_center]">
 
@@ -259,7 +259,7 @@ they share.</p></div>
 
             </div>
         </div>
-        </section>
+        </section> -->
     </div>
 @endsection
 
@@ -268,7 +268,7 @@ they share.</p></div>
 @if (app(\Modules\GeneralSetting\Services\CaptchaSettings::class)->enabled())
 <script src="https://www.google.com/recaptcha/api.js" async defer></script>
 @endif
-<script src="{{ asset('js/restaurant-interest.js') }}" defer></script>
+<script src="{{ asset('js/restaurant-interest.js') . '?v=' . filemtime(public_path('js/restaurant-interest.js')) }}" defer></script>
 <script src="{{ asset('js/partner-searchable-selects.js') }}" defer></script>
 <script>
     (() => {

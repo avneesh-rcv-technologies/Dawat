@@ -3,13 +3,13 @@
 namespace Modules\Restaurant\Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use Modules\EmailNotification\Support\SeederEmailView;
 use Modules\EmailNotification\Models\NotificationTemplate as EmailTemplate;
+use Modules\EmailNotification\Support\SeederEmailView;
 use Modules\Notifications\Models\NotificationChannel;
 use Modules\Notifications\Models\NotificationEvent;
 use Modules\Notifications\Models\NotificationMapping;
 use Modules\Restaurant\Notifications\FinalOnboardingApprovedNotification;
-use Modules\WebPushNotification\Models\NotificationTemplate as WebPushTemplate;
+use Modules\WebPushNotification\Support\WebPushTemplateCatalog;
 
 class FinalOnboardingApprovedNotificationSeeder extends Seeder
 {
@@ -35,14 +35,8 @@ class FinalOnboardingApprovedNotificationSeeder extends Seeder
             ])->render(),
             'status' => true, 'locale' => 'en',
         ]);
-        $notification = new FinalOnboardingApprovedNotification();
-        $push = WebPushTemplate::updateOrCreate(['name' => $code], [
-            'subject' => 'Final Onboarding Approved',
-            'body' => 'All required onboarding steps for {{restaurant_name}} were approved on {{approved_at}}. Your restaurant is now active. Your review PDF is attached to the email.',
-            'variables' => collect($notification->getAvailableVariables())
-                ->map(fn ($description, $name) => compact('name', 'description'))->values()->all(),
-            'is_active' => true,
-        ]);
+        $notification = new FinalOnboardingApprovedNotification;
+        $push = WebPushTemplateCatalog::seed($code);
         foreach (['email' => $email, 'webpush' => $push] as $name => $template) {
             $channel = NotificationChannel::where('name', $name)->first();
             if ($channel) {

@@ -58,6 +58,14 @@ class CartDeliveryService
                     }
                 }
             }
+            // A saved schedule is the customer's pickup/delivery target, not a quote from now.
+            if ($customer instanceof Customer && $restaurant instanceof Restaurant && $customer->preferred_delivery_date
+                && ($cart->delivery_available || strtolower((string) $customer->guest_method) === 'pickup')) {
+                $cart->estimated_delivery_at = $customer->preferred_delivery_date;
+                if (strtolower((string) $customer->guest_method) === 'pickup') {
+                    $cart->estimated_delivery_minutes = max(0, (int) config('orders.delivery.preparation_minutes', 30));
+                }
+            }
         } catch (Throwable $e) {
             // Address/cart mutations can succeed while a delivery quote is unavailable.
             $cart->delivery_unavailable_reason = 'delivery_calculation_unavailable';

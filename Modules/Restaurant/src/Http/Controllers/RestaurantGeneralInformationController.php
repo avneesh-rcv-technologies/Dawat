@@ -47,7 +47,7 @@ class RestaurantGeneralInformationController extends Controller
         abort_unless($request->user('admin')->hasPermission('settings.restaurant.general-information.update'), 403);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:150'],
-            'phone' => ['required', 'string', 'max:20'],
+            'phone' => ['required', 'string', new \Modules\Core\Rules\PhoneNumber()],
             'description' => ['nullable', 'string'],
             'image' => ['nullable', 'image'],
         ]);

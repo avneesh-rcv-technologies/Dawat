@@ -2,7 +2,7 @@
 
 namespace Modules\FoodManagements\Models;
 
-use Illuminate\Database\Eloquent\Casts\Attribute;
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
@@ -19,6 +19,7 @@ class FoodOption extends Model
     ];
 
     protected $casts = [
+        'name' => DecodedText::class,
         'is_active' => 'boolean',
     ];
 
@@ -39,13 +40,4 @@ class FoodOption extends Model
         $pivot = $this->foodItems()->where('food_item_id', $foodItemId)->first();
         return $pivot ? $pivot->pivot->price : 0;
     }
-
-        protected function name(): Attribute
-    {
-        return Attribute::make(
-            get: fn($value) => decode_html_entities($value)
-        );
-    }
-
-
 }

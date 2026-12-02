@@ -41,7 +41,7 @@ class RegisterMenuItems
             'route' => 'admin.restaurant.approvals.index',
             'icon' => 'pending_actions',
             'permission' => 'admin.restaurant.approvals.index',
-            'position' => 77,
+            'position' => 40,
         ]);
 
         // Restaurant owners only: manage their own restaurant's menu.
@@ -51,7 +51,7 @@ class RegisterMenuItems
             'icon' => 'restaurant_menu',
             'permission' => \Modules\Restaurant\Http\Controllers\RestaurantMenuController::PERMISSION,
             'visibility' => [\Modules\Restaurant\Http\Controllers\RestaurantMenuController::class, 'visibleInSidebar'],
-            'position' => 79,
+            'position' => 65,
         ]);
 
         $event->addItem([
@@ -59,7 +59,7 @@ class RegisterMenuItems
             'route' => 'admin.restaurant.index',
             'icon' => 'store',
             'permission' => 'admin.restaurant.index',
-            'position' => 78,
+            'position' => 20,
         ]);
     }
 }

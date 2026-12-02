@@ -22,3 +22,8 @@
 @media(prefers-reduced-motion:reduce){.ad-status-slice,.ad-chart-controls button,.ad-status-key-item{transition:none}}
 .ad-chart-controls button{font-size:12px}.ad-payout-details dt,.ad-payout-total>p{font-size:12px}.ad-payout-details dd{font-size:13px}.admin-dashboard .ad-finance-basis{font-size:11px}
 @media(max-width:540px){.ad-chart-controls button{font-size:11px}.ad-payout-details dt,.ad-payout-total>p{font-size:11px}.admin-dashboard .ad-finance-basis{font-size:10px}}
+
+/* Detail links for dashboard record numbers. */
+.admin-dashboard .ad-reference-link { color: #b7440b; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.admin-dashboard .ad-reference-link:hover { color: #e0530c; }
+.admin-dashboard .ad-reference-link:focus-visible { outline: 2px solid #ff6210; outline-offset: 3px; border-radius: 2px; }

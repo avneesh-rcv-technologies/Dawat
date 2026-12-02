@@ -11,7 +11,7 @@ return [
     */
 
     // Maximum quantity per cart item
-    'max_quantity_per_item' => env('CART_MAX_QUANTITY_PER_ITEM', 100),
+    'max_quantity_per_item' => env('CART_MAX_QUANTITY_PER_ITEM', 1000000),
 
     // Maximum items per cart
     'max_items_per_cart' => env('CART_MAX_ITEMS_PER_CART', 50),

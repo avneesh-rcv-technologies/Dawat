@@ -34,7 +34,7 @@
 
 @include('orders::orders.components.receipt-styles')
 
-<div class="order-receipt space-y-6">
+<div class="order-receipt transaction-detail-view space-y-6">
     <div class="bg-white border border-gray-200 rounded-lg shadow-sm p-6">
         <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
             <div class="min-w-0">
@@ -149,7 +149,7 @@
             </div>
         </div>
 
-        <aside class="space-y-6">
+        <aside class="receipt-transaction-sidebar space-y-6" tabindex="0" aria-label="Payment and transaction details">
             <section class="bg-white border border-gray-200 rounded-lg shadow-sm p-6">
                 <h2 class="text-lg font-semibold text-gray-900 mb-4">Payment Details</h2>
                 <dl class="receipt-rows">
