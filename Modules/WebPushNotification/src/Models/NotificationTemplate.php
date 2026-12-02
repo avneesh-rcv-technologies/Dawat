@@ -2,13 +2,13 @@
 
 namespace Modules\WebPushNotification\Models;
 
-use Illuminate\Support\Arr;
-use Illuminate\Support\Str;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 class NotificationTemplate extends Model
 {
     protected $table = 'webpush_notification_templates';
+
     protected $fillable = [
         'name',
         'subject',
@@ -22,6 +22,43 @@ class NotificationTemplate extends Model
         'is_active' => 'boolean',
     ];
 
+    public static function normalizeVariables($variables): array
+    {
+        for ($depth = 0; is_string($variables) && $depth < 2; $depth++) {
+            $variables = json_decode($variables, true, 512, JSON_THROW_ON_ERROR);
+        }
+        if ($variables === null) {
+            return [];
+        }
+        if (! is_array($variables)) {
+            throw new \InvalidArgumentException('Variables must be a JSON object or array.');
+        }
+        $normalized = [];
+        foreach ($variables as $key => $value) {
+            $name = is_string($key) ? $key : (is_array($value) ? ($value['name'] ?? '') : $value);
+            if (! is_string($name) || ! preg_match('/^[A-Za-z_][A-Za-z0-9_.]*$/', $name)) {
+                throw new \InvalidArgumentException('Each variable must have a valid name.');
+            }
+            $description = is_array($value) ? ($value['description'] ?? $name) : $value;
+            if (! is_scalar($description)) {
+                throw new \InvalidArgumentException('Variable descriptions must be text.');
+            }
+            $normalized[$name] = (string) $description;
+        }
+
+        return $normalized;
+    }
+
+    public function setVariablesAttribute($variables): void
+    {
+        $this->attributes['variables'] = json_encode(self::normalizeVariables($variables), JSON_THROW_ON_ERROR);
+    }
+
+    public function getVariablesAttribute($variables): array
+    {
+        return self::normalizeVariables($variables);
+    }
+
     /**
      * Compile the template with the given variables.
      */
@@ -32,15 +69,11 @@ class NotificationTemplate extends Model
             $data
         );
 
-
         return [
             'subject' => $this->replaceVariables($this->subject, $allVariables),
-            'content' => $this->replaceVariables($this->body, $allVariables)
+            'content' => $this->replaceVariables($this->body ?? '', $allVariables),
         ];
     }
-
-
-
 
     protected function replaceVariables(string $text, array $data): string
     {
@@ -61,7 +94,7 @@ class NotificationTemplate extends Model
                             $rowBlock = $this->replaceVariables($rowBlock, $row);
                         } else {
                             // Handle scalar row (string, int, etc.) with {{.}}
-                            $rowBlock = Str::replace("{{.}}", (string) $row, $rowBlock);
+                            $rowBlock = Str::replace('{{.}}', (string) $row, $rowBlock);
                         }
 
                         $rendered .= $rowBlock;
@@ -78,13 +111,12 @@ class NotificationTemplate extends Model
         // Replace safe scalars only
         foreach ($flatData as $key => $value) {
             if (is_scalar($value)) {
-                $text = Str::replace("{{{$key}}}", (string) $value, $text);
+                $text = preg_replace_callback('/{{\s*'.preg_quote($key, '/').'\s*}}/', fn () => (string) $value, $text);
             }
         }
 
         return $text;
     }
-
 
     /**
      * Flatten nested arrays into dot notation
@@ -95,7 +127,7 @@ class NotificationTemplate extends Model
 
         if (is_array($data)) {
             foreach ($data as $key => $value) {
-                $newKey = $prefix === '' ? $key : $prefix . '.' . $key;
+                $newKey = $prefix === '' ? $key : $prefix.'.'.$key;
                 $results = array_merge($results, $this->dotFlatten($value, $newKey));
             }
         } elseif (is_object($data)) {
@@ -109,7 +141,7 @@ class NotificationTemplate extends Model
             }
 
             foreach ($arrayData as $key => $value) {
-                $newKey = $prefix === '' ? $key : $prefix . '.' . $key;
+                $newKey = $prefix === '' ? $key : $prefix.'.'.$key;
                 $results = array_merge($results, $this->dotFlatten($value, $newKey));
             }
         } else {
@@ -119,7 +151,6 @@ class NotificationTemplate extends Model
 
         return $results;
     }
-
 
     /**
      * Check if array is associative
@@ -139,11 +170,6 @@ class NotificationTemplate extends Model
      */
     public function getAvailableVariables(): array
     {
-        $defaultVars = $this->getDefaultVariables();
-        $customVars = collect($this->variables ?? [])
-            ->mapWithKeys(fn($item) => [$item['name'] => $item['description']])
-            ->toArray();
-
-        return array_merge($defaultVars, $customVars);
+        return $this->variables;
     }
 }

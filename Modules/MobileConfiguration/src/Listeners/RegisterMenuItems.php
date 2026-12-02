@@ -13,7 +13,7 @@ class RegisterMenuItems
             'icon' => 'smartphone',
             'guard' => 'admin',
             'permission' => 'mobileconfiguration.banners.index',
-            'position' => 40,
+            'position' => 130,
             'children' => [
                 // [
                 //     'label' => 'Banners',

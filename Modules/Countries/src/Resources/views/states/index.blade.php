@@ -3,15 +3,14 @@
 @section('title', 'States Management')
 
 @section('breadcrumbs')
-@php
-  $breadcrumbs = [
-    ['label' => 'Dashboard', 'url' => route('dashboard.index')],
-    ['label' => 'System Settings', 'url' => route('settings.index') ],
-    ['label' => 'Management', 'url' => null ],
-  ];
-@endphp
-
-<x-breadcrumbs :breadcrumbs="$breadcrumbs" :name="'States Management'" />
+    @php
+        $breadcrumbs = [
+            ['label' => 'Dashboard', 'url' => route('dashboard.index')],
+            ['label' => 'System Settings', 'url' => route('settings.index')],
+            ['label' => 'States Management'],
+        ];
+    @endphp
+    <x-breadcrumbs :breadcrumbs="$breadcrumbs" name="States Management" />
 @endsection
 
 @section('content')

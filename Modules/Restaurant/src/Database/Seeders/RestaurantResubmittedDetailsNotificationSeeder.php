@@ -3,37 +3,31 @@
 namespace Modules\Restaurant\Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use Modules\EmailNotification\Support\SeederEmailView;
 use Modules\EmailNotification\Models\NotificationTemplate as EmailTemplate;
+use Modules\EmailNotification\Support\SeederEmailView;
 use Modules\Notifications\Models\NotificationChannel;
 use Modules\Notifications\Models\NotificationEvent;
 use Modules\Notifications\Models\NotificationMapping;
 use Modules\Restaurant\Notifications\RestaurantBankingResubmittedNotification;
 use Modules\Restaurant\Notifications\RestaurantTaxResubmittedNotification;
-use Modules\WebPushNotification\Models\NotificationTemplate as WebPushTemplate;
+use Modules\WebPushNotification\Support\WebPushTemplateCatalog;
 
 class RestaurantResubmittedDetailsNotificationSeeder extends Seeder
 {
     public function run(): void
     {
-        foreach (['banking' => new RestaurantBankingResubmittedNotification(), 'tax' => new RestaurantTaxResubmittedNotification()] as $kind => $notification) {
+        foreach (['banking' => new RestaurantBankingResubmittedNotification, 'tax' => new RestaurantTaxResubmittedNotification] as $kind => $notification) {
             $code = $notification->getEventCode();
-            $label = ucfirst($kind) . ' Information';
+            $label = ucfirst($kind).' Information';
             $event = NotificationEvent::updateOrCreate(['event_code' => $code], [
                 'notification_class' => get_class($notification),
-                'event_name' => $label . ' — Resubmitted Details',
-                'event_description' => 'Notifies the owner and admin when ' . $kind . ' details are resubmitted for review.',
+                'event_name' => $label.' — Resubmitted Details',
+                'event_description' => 'Notifies the owner and admin when '.$kind.' details are resubmitted for review.',
             ]);
-            $message = $label . ' for {{restaurant_name}} was resubmitted on {{updated_at}}. The step is awaiting a new admin review.';
+            $message = $label.' for {{restaurant_name}} was resubmitted on {{updated_at}}. The step is awaiting a new admin review.';
             $email = $kind === 'banking' ? $this->seedBankingEmailTemplate()
-                : (new RestaurantTaxNotificationSeeder())->seedEmailTemplate('resubmitted');
-            $push = WebPushTemplate::updateOrCreate(['name' => $code], [
-                'subject' => 'Resubmitted Details - ' . $label,
-                'body' => $message,
-                'variables' => collect($notification->getAvailableVariables())
-                    ->map(fn ($description, $name) => ['name' => $name, 'description' => $description])->values()->all(),
-                'is_active' => true,
-            ]);
+                : (new RestaurantTaxNotificationSeeder)->seedEmailTemplate('resubmitted');
+            $push = WebPushTemplateCatalog::seed($code);
             foreach (['email' => $email, 'webpush' => $push] as $name => $template) {
                 $channel = NotificationChannel::where('name', $name)->first();
                 if ($channel) {

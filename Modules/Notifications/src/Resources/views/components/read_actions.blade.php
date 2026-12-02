@@ -32,8 +32,10 @@
                     headers: {
                         'X-CSRF-TOKEN': token,
                         'X-Requested-With': 'XMLHttpRequest',
+                        'Content-Type': 'application/json',
                         'Accept': 'application/json'
-                    }
+                    },
+                    body: JSON.stringify(button.dataset.read === undefined ? {} : { read: button.dataset.read === 'true' })
                 });
                 const result = await response.json().catch(function () {
                     throw new Error('Unable to update notifications. Please refresh the page and try again.');
@@ -42,7 +44,11 @@
                     throw new Error(result.message || 'Unable to update notifications. Please try again.');
                 }
 
-                window.location.reload();
+                const updated = new CustomEvent('notifications:updated', {
+                    cancelable: true,
+                    detail: { button, result }
+                });
+                if (document.dispatchEvent(updated)) window.location.reload();
             } catch (error) {
                 const message = error.message || 'Unable to update notifications. Please try again.';
                 if (typeof showToast === 'function') {

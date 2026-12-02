@@ -177,6 +177,28 @@
     .order-detail-view .receipt-payout-panel .receipt-payout-total { border:0;border-radius:8px;background:#fff6f0;padding:12px;margin:12px 0; }
     .order-detail-view .receipt-payout-panel .receipt-detail-link { font-size:12px; }
     .order-detail-view .receipt-payout-panel > .text-sm { font-size:12px;line-height:1.75;color:#8590a1; }
+    @media(min-width:1024px) {
+        .transaction-detail-view .receipt-transaction-sidebar {
+            position:sticky;
+            top:16px;
+            align-self:start;
+            max-height:calc(100dvh - 112px);
+            overflow-y:auto;
+            scrollbar-width:thin;
+            scrollbar-gutter:stable;
+        }
+    }
+    @media(min-width:1151px) {
+        .order-detail-view .receipt-sidebar-column {
+            position:sticky;
+            top:16px;
+            align-self:start;
+            max-height:calc(100dvh - 112px);
+            overflow-y:auto;
+            scrollbar-width:thin;
+            scrollbar-gutter:stable;
+        }
+    }
     @media(max-width:1150px) { .order-detail-view .receipt-order-grid { grid-template-columns:minmax(0,1fr); } }
     @media(max-width:640px) {
         .order-receipt .receipt-image-shell { width:52px;height:52px; }

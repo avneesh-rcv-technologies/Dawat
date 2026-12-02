@@ -334,10 +334,20 @@
           });
 
           if (isEmail) {
+            if (textarea.hasAttribute('data-email-support-footer')) {
+              // Display the configured contact without saving its current value into the template.
+              editor.on('BeforeSetContent', function (e) {
+                e.content = e.content.replace(/\{\{\s*support_contact_footer\s*\}\}/g, function () {
+                  const footer = textarea.dataset.emailSupportFooter || 'Support email is not configured.';
+                  return '<span class="mceNonEditable" contenteditable="false" data-email-dynamic-variable="support_contact_footer">' + footer + '</span>';
+                });
+              });
+            }
             // Put the doctype/<head>/<body> wrapper back whenever content is written to the textarea.
             // PostProcess (not SaveContent) because TinyMCE 6 only keeps changes made here.
             editor.on('PostProcess', function (e) {
               if (!e.save) return;
+              e.content = e.content.replace(/<span\b[^>]*data-email-dynamic-variable="support_contact_footer"[^>]*>[\s\S]*?<\/span>/gi, '{{support_contact_footer}}');
               const doc = emailOptions.emailDocument;
               e.content = doc.prefix + e.content + doc.suffix;
             });

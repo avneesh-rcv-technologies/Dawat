@@ -3,14 +3,13 @@
 @section('title', 'Orders')
 
 @section('breadcrumbs')
-@php
-  $breadcrumbs = [
-    ['label' => 'Dashboard', 'url' => route('dashboard.index')],
-    ['label' => 'Orders', 'url' => null],
-  ];
-@endphp
-
-<x-breadcrumbs :breadcrumbs="$breadcrumbs" :name="'Orders'" />
+    @php
+        $breadcrumbs = [
+            ['label' => 'Dashboard', 'url' => route('dashboard.index')],
+            ['label' => 'Orders'],
+        ];
+    @endphp
+    <x-breadcrumbs :breadcrumbs="$breadcrumbs" name="Orders" />
 @endsection
 
 @push('styles')
@@ -59,7 +58,7 @@
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-sm text-gray-600 mb-1">{{ $analyticsData->data->revenue->label ?? 'Commission revenue' }}</p>
-                    <p class="text-xs text-gray-500 mb-1">After successful refund reversals</p>
+                    <p class="text-xs text-gray-500 mb-1"></p>
                     <p class="text-xl font-bold text-gray-900" id="total-revenue">
                         <i class="fas fa-spinner fa-spin text-gray-400"></i>
                     </p>

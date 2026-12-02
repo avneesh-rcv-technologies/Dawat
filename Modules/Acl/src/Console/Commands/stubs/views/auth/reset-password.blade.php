@@ -67,7 +67,7 @@
                     <div>
                         <label for="password" class="block text-sm font-medium text-gray-700 mb-2">New Password</label>
                         <div class="relative">
-                            <input type="password" id="password" name="password" required
+                            <input type="password" id="password" name="password" minlength="{{ \App\Rules\StrongPassword::MIN_LENGTH }}" maxlength="{{ \App\Rules\StrongPassword::MAX_LENGTH }}" pattern="{{ \App\Rules\StrongPassword::HTML_PATTERN }}" title="{{ \App\Rules\StrongPassword::DESCRIPTION }}" required
                                 class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
                                 placeholder="••••••••">
                             <button type="button" onclick="togglePassword('password')"
@@ -87,7 +87,7 @@
                         <label for="password_confirmation" class="block text-sm font-medium text-gray-700 mb-2">Confirm
                             Password</label>
                         <div class="relative">
-                            <input type="password" id="password_confirmation" name="password_confirmation" required
+                            <input type="password" id="password_confirmation" name="password_confirmation" minlength="{{ \App\Rules\StrongPassword::MIN_LENGTH }}" maxlength="{{ \App\Rules\StrongPassword::MAX_LENGTH }}" pattern="{{ \App\Rules\StrongPassword::HTML_PATTERN }}" title="{{ \App\Rules\StrongPassword::DESCRIPTION }}" required
                                 class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
                                 placeholder="••••••••">
                             <button type="button" onclick="togglePassword('password_confirmation')"

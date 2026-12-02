@@ -175,7 +175,10 @@ When every step in `OnboardingStep::required()` is approved, the observer approv
 overall onboarding and activates the restaurant. On the first transition to
 Approved, it sends **Final Onboarding Approved** to the owner after commit.
 Skippable steps do not block this notification. Already-approved onboarding does
-not schedule another final notification.
+not schedule another final notification. Once a completed/approved overall
+history entry exists, later refill or change-request approval cycles do not send
+this final notification again. A refill before first completion still allows the
+first final approval notification after every required section is approved.
 
 `FinalOnboardingApprovedNotificationSeeder` registers the
 `final_onboarding_approved` event and email/web-push templates. It is included in

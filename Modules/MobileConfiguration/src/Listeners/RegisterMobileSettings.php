@@ -10,12 +10,12 @@ class RegisterMobileSettings
     {
         $event->register([
             'category_code' => "general",
-            'title' => 'Mobile Configuration',
-            'description' => 'Configure mobile app settings, including banners, features, walkthroughs, and more.',
+            'title' => 'Mobile CMS',
+            'description' => 'Manage content pages displayed in the mobile app.',
             'route' => route('mobileconfiguration.cms.index'),
             'icon' => 'article',
             'guard' => 'admin',
-            'permission' => 'mobileconfiguration.banners.index'
+            'permission' => 'mobileconfiguration.cms.index'
         ]);
     }
 }

@@ -2,6 +2,7 @@
 
 namespace Modules\Countries\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -25,6 +26,10 @@ class Address extends Model
     ];
 
     protected $casts = [
+        'city_name' => DecodedText::class,
+// Numbered column names need casts to decode consistently in API serialization.
+        'address_line_1' => \Modules\Core\Casts\DecodedText::class,
+        'address_line_2' => \Modules\Core\Casts\DecodedText::class,
         'is_default' => 'boolean',
         'latitude' => 'decimal:8',
         'longitude' => 'decimal:8',
@@ -78,4 +83,5 @@ class Address extends Model
 
         return implode(', ', $parts);
     }
+
 }

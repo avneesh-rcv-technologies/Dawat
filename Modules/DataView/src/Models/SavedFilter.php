@@ -2,6 +2,8 @@
 
 namespace Modules\DataView\Models;
 
+use Modules\Core\Casts\DecodedText;
+
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Modules\DataView\Contracts\SavedFilter as SavedFilterContract;
@@ -35,6 +37,7 @@ class SavedFilter extends Model implements SavedFilterContract
      * @var array
      */
     protected $casts = [
+        'name' => DecodedText::class,
         'applied' => 'json',
     ];
 }

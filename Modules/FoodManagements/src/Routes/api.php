@@ -12,6 +12,8 @@ Route::get('api/foodmanagements/serving-options', [ServingOptionsApiController::
 
 // Public API routes for menu
 Route::prefix('api/menu')->name('api.menu.')->group(function () {
+    Route::get('items', [MenuApiController::class, 'getFoodItems'])->name('items.index');
+    Route::get('filters', [MenuApiController::class, 'filterOptions'])->name('filters');
     Route::get('categories', [MenuApiController::class, 'getCategories'])->name('categories');
     Route::get('categories/{categoryId}/items', [MenuApiController::class, 'getFoodItemsByCategory'])->name('categories.items');
     Route::get('dietary-labels/items', [MenuApiController::class, 'getFoodItemsByDietaryLabels'])->name('dietary-labels.items');

@@ -891,7 +891,11 @@
                 </div>
 
                 <!-- Need a hand? -->
-                <a href="mailto:support@dawat.com?subject={{ rawurlencode('KYC Document Assistance') }}" class="kyc-guidance-card kyc-support-card-link">
+                @php
+                    $onboardingSupportEmail = \Modules\EmailNotification\Support\SupportContact::email();
+                @endphp
+                @if($onboardingSupportEmail !== '')
+                <a href="mailto:{{ $onboardingSupportEmail }}?subject={{ rawurlencode('KYC Document Assistance') }}" class="kyc-guidance-card kyc-support-card-link">
                     <div class="kyc-support-card-left">
                         <div class="kyc-guidance-icon" aria-hidden="true">
                             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F97316" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -900,8 +904,8 @@
                             </svg>
                         </div>
                         <div>
-                            <h4 class="kyc-support-card-title">Need a help?</h4>
-                            <p class="kyc-support-card-sub">Chat with our partner support team.</p>
+                            <h4 class="kyc-support-card-title">Need help?</h4>
+                            <p class="kyc-support-card-sub">Email our partner support team.</p>
                         </div>
                     </div>
                     <div class="kyc-support-card-arrow" aria-hidden="true">
@@ -911,6 +915,7 @@
                         </svg>
                     </div>
                 </a>
+                @endif
             </div>
 
             <!-- Web Bottom Actions -->

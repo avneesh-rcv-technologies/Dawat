@@ -128,7 +128,7 @@ class EmailChannel implements NotificationChannel
         try {
 
             $mailable = new NotificationEmail($subject, $content, $logId, $attachment);
-            Mail::mailer(fn_get_setting('general.mail.driver'))->to($recipient)->queue($mailable);
+            Mail::mailer(fn_get_setting('general.mail.driver'))->to($recipient)->send($mailable);
 
         } catch (\Throwable $e) {
 

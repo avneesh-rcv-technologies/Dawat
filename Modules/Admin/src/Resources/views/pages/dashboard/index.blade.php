@@ -6,7 +6,12 @@
 
 @section('breadcrumbs')
     @if (!isset($dashboard) && !$isOwnerDashboard)
-        <x-breadcrumbs :breadcrumbs="[['label' => 'Dashboard', 'url' => null]]" name="Dashboard" />
+        @php
+            $breadcrumbs = [
+                ['label' => 'Dashboard'],
+            ];
+        @endphp
+        <x-breadcrumbs :breadcrumbs="$breadcrumbs" name="Dashboard" />
     @endif
 @endsection
 

@@ -372,6 +372,12 @@ class TrackRequestActivity
 
         try {
             $content = $response->getContent();
+            if ($response instanceof \Symfony\Component\HttpFoundation\JsonResponse && is_string($content)) {
+                $data = json_decode($content, true);
+                if (is_array($data)) {
+                    $content = json_encode($this->redactSensitiveValues($data), JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+                }
+            }
 
             return is_string($content) && $content !== ''
                 ? mb_substr($content, 0, 10000)

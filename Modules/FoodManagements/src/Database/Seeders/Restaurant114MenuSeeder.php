@@ -16,7 +16,7 @@ use Modules\FoodManagements\Services\ServingOptionConfiguration;
 
 class Restaurant114MenuSeeder extends Seeder
 {
-    private const RESTAURANT_ID = 4;
+    private const RESTAURANT_ID = 5;
 
     public function run(): void
     {

@@ -36,12 +36,7 @@ class UpdateRegistrationRequest extends FormRequest
                 'regex:/^[a-zA-Z ]+$/',
             ],
 
-            'phone' => [
-                'required',
-                'string',
-                'max:20',
-                'regex:/^(?=(?:\D*\d){7,15}\D*$)\+?[0-9][0-9 ().-]*$/D',
-            ],
+            'phone' => ['required', 'string', new \Modules\Core\Rules\PhoneNumber()],
 
             'description' => ['nullable', 'string', 'max:150'],
              'cuisine_type' => ['nullable', 'string', 'max:50'],
@@ -59,7 +54,7 @@ class UpdateRegistrationRequest extends FormRequest
             'name.required' => 'Enter the restaurant name.',
             'name.min' => 'The restaurant name must contain at least 5 characters.',
             'phone.required' => 'Enter a contact phone number.',
-            'phone.regex' => 'Enter a valid phone number with 7 to 15 digits. You may include a leading +, spaces, parentheses, dots, or hyphens.',
+            'phone.regex' => 'Enter a valid phone number with exactly 10 digits. You may include a leading +, spaces, parentheses, dots, or hyphens.',
         ];
     }
 

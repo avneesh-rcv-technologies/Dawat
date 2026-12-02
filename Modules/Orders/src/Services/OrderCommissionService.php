@@ -148,6 +148,11 @@ class OrderCommissionService
             if ($commission->isStatusLocked()) {
                 throw ValidationException::withMessages(['status' => 'Cancelled and failed commissions are read-only and cannot be updated.']);
             }
+            if (($data['status'] ?? null) === $commission->status) {
+                throw ValidationException::withMessages([
+                    'status' => 'This payout already has the selected status. Please select a different status.',
+                ]);
+            }
             if (CommissionRefundAmounts::cents($commission->final_payable_amount) === 0
                 && CommissionRefundAmounts::cents($commission->refunded_amount) === 0) {
                 $commission = $this->syncRefunds($order->id);

@@ -233,7 +233,7 @@ $isCod = $is_cod_order ?? app(\Modules\Orders\Services\CodPaymentService::class)
             </div>
 
             <!-- Right Sidebar -->
-            <div class="receipt-sidebar-column lg:col-span-1 space-y-6">
+            <div class="receipt-sidebar-column lg:col-span-1 space-y-6" @if(($mode ?? '') === 'view') tabindex="0" role="complementary" aria-label="Order status, payment and contact details" @endif>
                 <!-- Order Status Card -->
                 <div class="receipt-status-panel bg-white rounded-lg shadow-sm p-6">
                     <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center">
@@ -257,6 +257,8 @@ $isCod = $is_cod_order ?? app(\Modules\Orders\Services\CodPaymentService::class)
                             ->whereIn('status_code', $allowedStatusCodes)
                             ->sortBy(fn ($orderStatus) => array_search($orderStatus->status_code, $allowedStatusCodes, true));
                         $canUpdateStatus = $canRecordRefund || $availableStatuses->contains(fn ($orderStatus) => $orderStatus->status_code !== $currentStatusCode);
+                        $completionRestriction = app(\Modules\Orders\Services\OrderFulfillmentSchedule::class)
+                            ->completionError($preferred_delivery_date ?? null, $order_type ?? 'delivery', 'D');
                     @endphp
 
                     @if($canUpdateStatus)
@@ -273,12 +275,13 @@ $isCod = $is_cod_order ?? app(\Modules\Orders\Services\CodPaymentService::class)
                                 @disabled(!$canUpdateStatus)
                                 class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-100 focus:border-primary-100 bg-white">
                                 @foreach($availableStatuses as $orderStatus)
-                                <option value="{{ $orderStatus->status_code }}" @selected($currentStatusCode === $orderStatus->status_code)>
+                                <option value="{{ $orderStatus->status_code }}" @selected($currentStatusCode === $orderStatus->status_code) @disabled($orderStatus->status_code === 'D' && $completionRestriction)>
                                     {{ $orderStatus->name }}
                                 </option>
                                 @endforeach
                                 @if($canRecordRefund)<option value="R">Cancel & record completed refund</option>@endif
                             </select>
+                            <p id="order-status-error" class="mt-2 text-sm text-red-600" role="alert" hidden></p>
                         </div>
                         <button type="submit"
                             @disabled(!$canUpdateStatus)
@@ -286,6 +289,9 @@ $isCod = $is_cod_order ?? app(\Modules\Orders\Services\CodPaymentService::class)
                             <i class="fas fa-check" aria-hidden="true"></i><span>Update order status</span>
                         </button>
                     </form>
+                    @if($completionRestriction && $availableStatuses->contains('status_code', 'D'))
+                        <p class="text-xs text-gray-500 mt-2">{{ $completionRestriction }}</p>
+                    @endif
                     <p class="text-xs text-gray-500 mt-2">
                         <i class="fas fa-info-circle mr-1"></i>
                         Select an available status, then click Update.
@@ -304,13 +310,26 @@ $isCod = $is_cod_order ?? app(\Modules\Orders\Services\CodPaymentService::class)
                     @endif
 
                     <dl class="receipt-status-facts">
+                        @if(!empty($advance_notice_message))
+                            <div><dt>Advance notice</dt><dd>{{ $advance_notice_message }}</dd></div>
+                        @endif
                         @if(!empty($preferred_delivery_date))
                             <div><dt>{{ ($order_type ?? 'delivery') === 'delivery' ? 'Requested delivery' : 'Requested pickup' }}</dt><dd>{{ \Carbon\Carbon::parse($preferred_delivery_date)->format('d M Y, h:i A') }}</dd></div>
+                        @endif
+                        @if(($order_type ?? 'delivery') === 'delivery')
+                            <div><dt>Estimated travel time</dt><dd>
+                                @if(isset($estimated_travel_minutes))
+                                    {{ (int) $estimated_travel_minutes >= 60 ? intdiv((int) $estimated_travel_minutes, 60).' hr ' : '' }}{{ (int) $estimated_travel_minutes % 60 }} min
+                                @else
+                                    Not recorded
+                                @endif
+                            </dd></div>
                         @endif
                         @if(!empty($updated_at))
                             <div><dt>Last updated</dt><dd>{{ \Carbon\Carbon::parse($updated_at)->format('d M Y, h:i A') }}</dd></div>
                         @endif
                         @if(!$isFinishedOrder && !empty($estimated_delivery_time))
+
                             <div><dt>{{ ($order_type ?? 'delivery') === 'delivery' ? 'Estimated delivery' : 'Estimated ready time' }}</dt><dd>{{ \Carbon\Carbon::parse($estimated_delivery_time)->format('d M Y, h:i A') }}</dd></div>
                         @endif
                         @if(!empty($actual_delivery_time))
@@ -451,6 +470,21 @@ $isCod = $is_cod_order ?? app(\Modules\Orders\Services\CodPaymentService::class)
                         </div>
                         @endif
                     </div>
+                    @php
+                        $restaurantLatitude = $restaurant_details['latitude'] ?? null;
+                        $restaurantLongitude = $restaurant_details['longitude'] ?? null;
+                        $hasRestaurantCoordinates = app(\Modules\Orders\Services\DeliveryChargeService::class)
+                            ->validCoordinates($restaurantLatitude, $restaurantLongitude);
+                    @endphp
+                    @if($hasRestaurantCoordinates)
+                    <a href="https://www.google.com/maps/search/?api=1&amp;query={{ rawurlencode($restaurantLatitude . ',' . $restaurantLongitude) }}"
+                        target="_blank" rel="noopener noreferrer"
+                        class="receipt-detail-link inline-flex items-center gap-2 mt-3 text-sm">
+                        <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
+                        View on Google Maps
+                        <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                    </a>
+                    @endif
                 </div>
                 @elseif(!empty($order) && !empty($order->vendor))
                 <div class="bg-white rounded-lg shadow-sm p-6">
@@ -477,6 +511,21 @@ $isCod = $is_cod_order ?? app(\Modules\Orders\Services\CodPaymentService::class)
                         </div>
                         @endif
                     </div>
+                    @php
+                        $restaurantLatitude = $order->vendor->latitude ?? null;
+                        $restaurantLongitude = $order->vendor->longitude ?? null;
+                        $hasRestaurantCoordinates = app(\Modules\Orders\Services\DeliveryChargeService::class)
+                            ->validCoordinates($restaurantLatitude, $restaurantLongitude);
+                    @endphp
+                    @if($hasRestaurantCoordinates)
+                    <a href="https://www.google.com/maps/search/?api=1&amp;query={{ rawurlencode($restaurantLatitude . ',' . $restaurantLongitude) }}"
+                        target="_blank" rel="noopener noreferrer"
+                        class="receipt-detail-link inline-flex items-center gap-2 mt-3 text-sm">
+                        <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
+                        View on Google Maps
+                        <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                    </a>
+                    @endif
                 </div>
                 @endif
 
@@ -523,6 +572,22 @@ $isCod = $is_cod_order ?? app(\Modules\Orders\Services\CodPaymentService::class)
                         <p>{{ $delivery_address }}</p>
                         @endif
                     </div>
+
+                    @php
+                        $deliveryLatitude = data_get($delivery_address, 'latitude');
+                        $deliveryLongitude = data_get($delivery_address, 'longitude');
+                        $hasDeliveryCoordinates = app(\Modules\Orders\Services\DeliveryChargeService::class)
+                            ->validCoordinates($deliveryLatitude, $deliveryLongitude);
+                    @endphp
+                    @if($hasDeliveryCoordinates)
+                    <a href="https://www.google.com/maps/search/?api=1&amp;query={{ rawurlencode($deliveryLatitude . ',' . $deliveryLongitude) }}"
+                        target="_blank" rel="noopener noreferrer"
+                        class="receipt-detail-link inline-flex items-center gap-2 mt-3 text-sm">
+                        <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
+                        View on Google Maps
+                        <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                    </a>
+                    @endif
 
                     @if(!empty($delivery_instructions))
                     <div class="mt-3 p-2 bg-yellow-50 rounded border border-yellow-200">

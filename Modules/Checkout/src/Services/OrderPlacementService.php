@@ -130,6 +130,24 @@ class OrderPlacementService
      
         return DB::transaction(function () use ($customer, $checkoutData) {
             $customer = Customer::whereKey($customer->id)->lockForUpdate()->firstOrFail();
+            // Recheck the configuration under a lock: it may have been disabled after selection.
+            $paymentConfig = \Modules\Payments\Models\PaymentConfiguration::with('method')
+                ->whereKey($checkoutData['payment_method'])->lockForUpdate()->first();
+            if (!$paymentConfig) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'payment_method' => 'The selected payment method is no longer available. Please select another payment method.',
+                ]);
+            }
+            if (!$paymentConfig->is_active) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'payment_method' => 'The selected payment method has been disabled. Please select another payment method.',
+                ]);
+            }
+            if (!$paymentConfig->method) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'payment_method' => 'The selected payment method is unavailable. Please select another payment method.',
+                ]);
+            }
             // Find cart
             $cart = $this->findCustomerCart($customer, $checkoutData['restaurant_id']);
 
@@ -140,6 +158,9 @@ class OrderPlacementService
             if ($cart->items->isEmpty()) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['cart' => 'Your cart is empty. Please add items before placing an order.']);
             }
+
+            $restaurant = \Modules\Restaurant\Models\Restaurant::whereKey($cart->cartable_id)->lockForUpdate()->firstOrFail();
+            app(\Modules\Restaurant\Services\OrderAdvanceNotice::class)->assertAllowed($restaurant, $customer->preferred_delivery_date, true);
 
             // Price from the current address and trusted cart subtotal immediately before ordering.
             $cart->updateTotals();
@@ -167,12 +188,6 @@ class OrderPlacementService
             }
 
             // Check if payment method is COD
-            $paymentConfig = \Modules\Payments\Models\PaymentConfiguration::whereKey($checkoutData['payment_method'])
-                ->where('is_active', true)
-                ->first();
-            if (!$paymentConfig || !$paymentConfig->method) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['payment_method' => 'Please select an active payment method.']);
-            }
             $isCod = false;
             if ($paymentConfig && $paymentConfig->method) {
                 $methodCode = strtolower($paymentConfig->method->code ?? '');
@@ -187,7 +202,6 @@ class OrderPlacementService
                 'restaurant_id'        => $checkoutData['restaurant_id'],
                 'order_type'           => $checkoutData['shipping_method'],
                 'delivery_fee'         => $checkoutData['shipping_method'] === 'delivery' ? (float) $cart->delivery_fee : 0,
-                'estimated_delivery_time' => $cart->estimated_delivery_at,
                 'preferred_delivery_date' => $customer->preferred_delivery_date,
                 'payment_method'       => $checkoutData['payment_method'],
                 'billing_address'      => $billingAddress ? $billingAddress->toArray() : null,
@@ -231,6 +245,8 @@ class OrderPlacementService
                Log::info('Placing order for customer ID: ' . $customer->id, ['checkoutData' => $checkoutData]);
 
             return [
+                ...app(\Modules\Orders\Services\OrderPresentationService::class)->notices($order),
+                'status_history' => app(\Modules\Orders\Services\OrderPresentationService::class)->statusHistory($order),
                 'order_id'               => $order->id,
                 'order_number'           => $order->order_number,
                 'status'                 => $order->status,

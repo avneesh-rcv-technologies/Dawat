@@ -45,14 +45,14 @@
                         <label for="password" class="block text-sm font-medium text-white/90">Password</label>
                         <div class="relative flex items-center glass-input">
                             <div class="icon-wrapper"><i class="fas fa-lock"></i></div>
-                            <input id="password" type="password" name="password" class="login-input" required placeholder="Enter password">
+                            <input id="password" type="password" name="password" minlength="{{ \App\Rules\StrongPassword::MIN_LENGTH }}" maxlength="{{ \App\Rules\StrongPassword::MAX_LENGTH }}" pattern="{{ \App\Rules\StrongPassword::HTML_PATTERN }}" title="{{ \App\Rules\StrongPassword::DESCRIPTION }}" class="login-input" required placeholder="Enter password">
                         </div>
                     </div>
                     <div class="space-y-2">
                         <label for="password_confirmation" class="block text-sm font-medium text-white/90">Confirm Password</label>
                         <div class="relative flex items-center glass-input">
                             <div class="icon-wrapper"><i class="fas fa-lock"></i></div>
-                            <input id="password_confirmation" type="password" name="password_confirmation" class="login-input" required placeholder="Confirm password">
+                            <input id="password_confirmation" type="password" name="password_confirmation" minlength="{{ \App\Rules\StrongPassword::MIN_LENGTH }}" maxlength="{{ \App\Rules\StrongPassword::MAX_LENGTH }}" pattern="{{ \App\Rules\StrongPassword::HTML_PATTERN }}" title="{{ \App\Rules\StrongPassword::DESCRIPTION }}" class="login-input" required placeholder="Confirm password">
                         </div>
                     </div>
                     <button type="submit" class="btn-primary w-full">Register</button>

@@ -119,6 +119,7 @@ class OnboardingMenuController extends Controller
             'restaurant' => $restaurant,
             'item' => $item,
             'averageRating' => $averageRating,
+            'foodItemLogs' => app(\Modules\FoodManagements\Services\FoodItemHistoryService::class)->listing($item, $request),
             'ratingCount' => $ratingCount,
             'itemFeatures' => FoodItemFeatureData::forItem($item),
             'dietaryLabels' => DietaryLabel::whereIn('id', $item->dietary_label_ids ?? [])
@@ -131,8 +132,11 @@ class OnboardingMenuController extends Controller
         $restaurant = $this->restaurant($request);
         $data = $this->itemData($request, $restaurant);
 
-        $item = $this->items->create($request, $data);
-        $this->saveItemFeatures($request, $restaurant, $item->id);
+        $item = app(\Modules\FoodManagements\Services\FoodItemHistoryService::class)->track(null, $request, function () use ($request, $data, $restaurant) {
+            $item = $this->items->create($request, $data);
+            $this->saveItemFeatures($request, $restaurant, $item->id);
+            return $item;
+        });
 
         return redirect($this->menu->route('index', ['tab' => 'items']))
             ->with('success', 'Food item saved successfully.');
@@ -144,10 +148,13 @@ class OnboardingMenuController extends Controller
         $this->ownedItem($restaurant, $id);
         $data = $this->itemData($request, $restaurant);
 
-        // Remove saved images the user marked, before new uploads are counted.
-        $this->removeItemImages($request, $id);
-        $this->items->update($id, $request, $data);
-        $this->saveItemFeatures($request, $restaurant, $id);
+        app(\Modules\FoodManagements\Services\FoodItemHistoryService::class)->track($id, $request, function () use ($request, $id, $data, $restaurant) {
+            // Capture history before removals so image changes are included.
+            $this->removeItemImages($request, $id);
+            $item = $this->items->update($id, $request, $data);
+            $this->saveItemFeatures($request, $restaurant, $id);
+            return $item;
+        });
         CacheService::forgetFoodItem($id);
 
         return redirect($this->menu->route('index', ['tab' => 'items']))
@@ -399,6 +406,7 @@ class OnboardingMenuController extends Controller
         return response()->view('restaurant::onboarding.menu.item-form', [
             'restaurant' => $restaurant,
             'item' => $item,
+            'foodItemLogs' => $item ? app(\Modules\FoodManagements\Services\FoodItemHistoryService::class)->listing($item, request()) : null,
             // Active categories, plus the item's current one even if it was deactivated.
             'categories' => FoodCategory::where('restaurant_id', $restaurant->id)
                 ->where(fn ($query) => $query->where('status', true)->orWhereIn('id', $item?->categories->pluck('id') ?? []))

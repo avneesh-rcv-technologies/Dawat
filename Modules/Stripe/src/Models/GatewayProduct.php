@@ -2,6 +2,8 @@
 
 namespace Modules\Stripe\Models;
 
+use Modules\Core\Casts\DecodedText;
+
 use Illuminate\Database\Eloquent\Model;
 
 class GatewayProduct extends Model
@@ -21,6 +23,7 @@ class GatewayProduct extends Model
     ];
 
     protected $casts = [
+        'name' => DecodedText::class,
         'amount' => 'decimal:2',
         'metadata' => 'array',
         'interval_count' => 'integer',

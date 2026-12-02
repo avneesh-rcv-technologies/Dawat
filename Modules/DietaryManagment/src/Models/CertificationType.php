@@ -2,6 +2,7 @@
 
 namespace Modules\DietaryManagment\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -12,7 +13,9 @@ class CertificationType extends Model
 
     protected $fillable = ['name', 'dietary_label_id', 'is_required_for_orders', 'is_active'];
 
-    protected $casts = ['is_required_for_orders' => 'boolean', 'is_active' => 'boolean'];
+    protected $casts = [
+        'name' => DecodedText::class,
+        'is_required_for_orders' => 'boolean', 'is_active' => 'boolean'];
 
     public function dietaryLabel(): BelongsTo
     {
@@ -23,4 +26,5 @@ class CertificationType extends Model
     {
         return $this->hasMany(RestaurantCertification::class);
     }
+
 }

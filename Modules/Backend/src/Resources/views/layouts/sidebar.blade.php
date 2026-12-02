@@ -3,7 +3,13 @@
     $sidebarCompany = fn_get_setting('general.company.name') ?: 'Admin Panel';
     $event = new \Modules\Core\Events\RegisterMenu();
     event($event);
-    $groups = collect($event->getMenu())->sortBy('position')->map(function ($item) {
+    $menuItems = $event->getMenu();
+    $sidebarActor = auth('admin')->user();
+    if (app(\Modules\Restaurant\Services\RestaurantApprovalAccess::class)->isOwner($sidebarActor)) {
+        $sidebarRestaurantId = \Modules\Restaurant\Models\Restaurant::where('admin_id', $sidebarActor->id)->orderBy('id')->value('id');
+        $menuItems = \Modules\Restaurant\Support\OwnerSidebarMenu::arrange($menuItems, $sidebarRestaurantId ? (int) $sidebarRestaurantId : null);
+    }
+    $groups = collect($menuItems)->sortBy('position')->map(function ($item) {
         if (isset($item['children'])) {
             $item['children'] = array_values(array_filter($item['children'], fn ($child) => \Modules\Core\Helpers\MenuVisibility::visible($child)));
             return count($item['children']) ? $item : null;
@@ -19,6 +25,18 @@
                 || (str_contains($route, '.') && \Illuminate\Support\Str::is(\Illuminate\Support\Str::beforeLast($route, '.').'.*', $currentMenuRoute)));
         })->sortByDesc(fn ($item) => $item['route'] === $currentMenuRoute ? PHP_INT_MAX : strlen(\Illuminate\Support\Str::beforeLast($item['route'], '.')))
         ->first()['route'] ?? null;
+    if ($currentMenuRoute === 'admin.restaurant.view' && request('tab') === 'payouts'
+        && $groups->contains(fn ($item) => ($item['route'] ?? null) === 'admin.order-commissions.index')) {
+        $activeMenuRoute = 'admin.order-commissions.index';
+    }
+    if (str_starts_with($currentMenuRoute, 'admin.customer.')
+        && $groups->contains(fn ($item) => ($item['route'] ?? null) === 'admin.restaurant.customers.index')) {
+        $activeMenuRoute = 'admin.restaurant.customers.index';
+    }
+    if (str_starts_with($currentMenuRoute, 'admin.order-commissions.')
+        && $groups->contains(fn ($item) => ($item['route'] ?? null) === 'admin.restaurant.payouts.index')) {
+        $activeMenuRoute = 'admin.restaurant.payouts.index';
+    }
 @endphp
 <aside id="sidebar" class="admin-sidebar" aria-label="Main navigation">
     <div class="sidebar-brand">
@@ -36,7 +54,7 @@
         <p class="sidebar-section-label">Workspace</p>
         @forelse ($groups as $item)
             @if (!isset($item['children']))
-                <x-sidebar.link href="{{ route($item['route']) }}" label="{{ $item['label'] }}"
+                <x-sidebar.link href="{{ route($item['route'], $item['parameters'] ?? []) }}" label="{{ $item['label'] }}"
                     icon="{{ $item['icon'] ?? 'dashboard' }}" :badge="$item['badge'] ?? null" :active="$activeMenuRoute === $item['route']" />
             @else
                 @php

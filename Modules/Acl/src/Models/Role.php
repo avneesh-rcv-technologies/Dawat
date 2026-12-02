@@ -2,6 +2,7 @@
 
 namespace Modules\Acl\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
@@ -17,6 +18,8 @@ class Role extends Model
         'permissions',
     ];
     protected $casts = [
+        'description' => DecodedText::class,
+        'name' => DecodedText::class,
         'permissions' => 'array',
     ];
 

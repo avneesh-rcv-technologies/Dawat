@@ -6,7 +6,7 @@
     <div class="details-grid">
         @foreach(['name' => 'Restaurant name', 'phone' => 'Phone', 'address_line1' => 'Address line 1', 'address_line2' => 'Address line 2', 'postal_code' => 'Postal code'] as $field => $label)
             <label class="detail-field">{{ $label }}
-                <input name="{{ $field }}" @if($field === 'postal_code') minlength="5" @endif value="{{ old($field, $correctionRestaurant->{$field}) }}" @required(in_array($field, ['name', 'phone'], true)) maxlength="{{ $field === 'name' || str_starts_with($field, 'address') ? 100 : ($field === 'phone' ? 20 : ($field === 'postal_code' ? 9 : 255)) }}" style="display:block;width:100%;padding:10px;margin-top:8px;border:1px solid #cbd5e1;border-radius:8px">
+                <input name="{{ $field }}" @if($field === 'phone') pattern="{{ \Modules\Core\Rules\PhoneNumber::HTML_PATTERN }}" title="Enter a phone number with exactly 10 digits." @endif @if($field === 'postal_code') minlength="5" @endif value="{{ old($field, $correctionRestaurant->{$field}) }}" @required(in_array($field, ['name', 'phone'], true)) maxlength="{{ $field === 'name' || str_starts_with($field, 'address') ? 100 : ($field === 'phone' ? 20 : ($field === 'postal_code' ? 9 : 255)) }}" style="display:block;width:100%;padding:10px;margin-top:8px;border:1px solid #cbd5e1;border-radius:8px">
             </label>
         @endforeach
         @foreach(['country' => 'Country', 'state' => 'State', 'city' => 'City'] as $field => $label)

@@ -3,13 +3,13 @@
 namespace Modules\Restaurant\Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use Modules\EmailNotification\Support\SeederEmailView;
 use Modules\EmailNotification\Models\NotificationTemplate as EmailTemplate;
+use Modules\EmailNotification\Support\SeederEmailView;
 use Modules\Notifications\Models\NotificationChannel;
 use Modules\Notifications\Models\NotificationEvent;
 use Modules\Notifications\Models\NotificationMapping;
-use Modules\WebPushNotification\Models\NotificationTemplate as WebPushTemplate;
 use Modules\Restaurant\Notifications\RestaurantPasswordResetNotification;
+use Modules\WebPushNotification\Support\WebPushTemplateCatalog;
 
 class RestaurantPasswordResetNotificationSeeder extends Seeder
 {
@@ -34,18 +34,7 @@ class RestaurantPasswordResetNotificationSeeder extends Seeder
             ]
         );
 
-        $passwordResetPushTpl = WebPushTemplate::firstOrCreate(
-            ['name' => 'restaurant_password_reset'],
-            [
-                'subject' => 'Password Updated',
-                'body' => 'Your restaurant password was updated successfully on {{reset_time}}.',
-                'variables' => [
-                    'restaurant_name' => 'Restaurant name',
-                    'reset_time' => 'Password reset timestamp',
-                ],
-                'is_active' => true,
-            ]
-        );
+        $passwordResetPushTpl = WebPushTemplateCatalog::seed('restaurant_password_reset');
         $emailChannel = NotificationChannel::where('name', 'email')->first();
         $webpushChannel = NotificationChannel::where('name', 'webpush')->first();
         if ($emailChannel) {

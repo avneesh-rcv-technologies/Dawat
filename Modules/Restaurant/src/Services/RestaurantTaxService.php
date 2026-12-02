@@ -113,6 +113,9 @@ class RestaurantTaxService
             'same_mailing_address' => true,
             'receive_1099_electronically' => false,
         ], $type === 'business' ? ['backup_tax_withholding' => false] : []) : $existing, $input);
+        if (is_string($data['mailing_city'] ?? null) && trim($data['mailing_city']) === '') {
+            $data['mailing_city'] = null;
+        }
         if (!array_key_exists('city_id', $input)
             && ($newEntityRecord || (string) ($data['state_id'] ?? '') !== (string) $tax->state_id)) {
             $data['city_id'] = null;
@@ -240,7 +243,7 @@ class RestaurantTaxService
             'zip_code' => ['required', 'string', 'regex:/^[0-9]{5,9}$/D'],
             'same_mailing_address' => ['required', 'boolean'],
             'mailing_address' => ['exclude_if:same_mailing_address,true', 'required', 'string', 'max:150'],
-            'mailing_city' => ['exclude_if:same_mailing_address,true', 'required', 'string', 'max:100'],
+            'mailing_city' => ['exclude_if:same_mailing_address,true', 'nullable', 'string', 'max:100'],
             'mailing_state' => ['exclude_if:same_mailing_address,true', 'required', 'string', 'max:100'],
             'mailing_zip_code' => ['exclude_if:same_mailing_address,true', 'required', 'string', 'regex:/^[0-9]{5,9}$/D'],
             'receive_1099_electronically' => ['required', 'boolean'],

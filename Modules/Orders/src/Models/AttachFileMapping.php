@@ -2,6 +2,8 @@
 
 namespace Modules\Orders\Models;
 
+use Modules\Core\Casts\DecodedText;
+
 use Illuminate\Database\Eloquent\Model;
 use Modules\Acl\Models\Admin;
 use Modules\Customers\Models\User;
@@ -21,6 +23,7 @@ class AttachFileMapping extends Model
     ];
 
     protected $casts = [
+        'rejection_reason' => DecodedText::class,
         'status' => 'boolean',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',

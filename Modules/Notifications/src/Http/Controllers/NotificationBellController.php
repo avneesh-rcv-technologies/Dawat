@@ -25,21 +25,23 @@ class NotificationBellController extends Controller
             ->where('notifiable_id', $user->id)
             ->whereNull('deleted_at')
             ->orderBy('created_at', 'desc')
+            ->orderBy('id', 'desc')
             ->paginate(20);
 
-        $hasUnreadNotifications = Notification::where('notifiable_type', get_class($user))
+        $unreadCount = Notification::where('notifiable_type', get_class($user))
             ->where('notifiable_id', $user->id)
             ->whereNull('deleted_at')
             ->whereNull('read_at')
-            ->exists();
+            ->count();
+        $hasUnreadNotifications = $unreadCount > 0;
             
-        return view('notifications::all', compact('notifications', 'guardUsed', 'hasUnreadNotifications'));
+        return view('notifications::all', compact('notifications', 'guardUsed', 'hasUnreadNotifications', 'unreadCount'));
     }
 
     /**
      * Show single notification and mark as read
      */
-    public function show($id)
+    public function show($id, Request $request)
     {
         $notification = Notification::findOrFail($id);
         $user = Auth::user();
@@ -53,11 +55,25 @@ class NotificationBellController extends Controller
             $notification->save();
         }
         
-        if ($notification->type === 'contact_query_submitted') {
-            return redirect()->route('website.contact-queries.show', $notification->data['contact_query_id']);
+        if ($request->boolean('preview')) {
+            return response()->json([
+                'success' => true,
+                'html' => view('notifications::components.reader', compact('notification'))->render(),
+            ])->header('Cache-Control', 'private, no-store');
         }
 
-        return view('notifications::show', compact('notification'));
+        $newerCount = Notification::where('notifiable_type', get_class($user))
+            ->where('notifiable_id', $user->id)
+            ->where(function ($query) use ($notification) {
+                $query->where('created_at', '>', $notification->created_at)
+                    ->orWhere(fn ($sameTime) => $sameTime->where('created_at', $notification->created_at)
+                        ->where('id', '>', $notification->id));
+            })->count();
+
+        return redirect()->route('system.notifications', [
+            'notification' => $notification->id,
+            'page' => intdiv($newerCount, 20) + 1,
+        ]);
     }
 
     /**
@@ -179,9 +195,9 @@ class NotificationBellController extends Controller
     }
 
     /**
-     * Mark all notifications as read
+     * Set all of the current user's notifications to read or unread.
      */
-    public function markAllAsRead()
+    public function markAllAsRead(Request $request)
     {
         $user = Auth::user();
         
@@ -189,12 +205,24 @@ class NotificationBellController extends Controller
             return response()->json(['success' => false, 'message' => 'Unauthorized'], 401);
         }
 
-        Notification::where('notifiable_type', get_class($user))
-            ->where('notifiable_id', $user->id)
-            ->whereNull('read_at')
-            ->update(['read_at' => now()]);
+        $request->validate(['read' => ['sometimes', 'required', 'boolean']]);
+        // Existing bell callers omit this flag and continue to mark everything read.
+        $read = $request->boolean('read', true);
+        $query = Notification::where('notifiable_type', get_class($user))
+            ->where('notifiable_id', $user->id);
+        $changed = clone $query;
+        if ($read) {
+            $changed->whereNull('read_at');
+        } else {
+            $changed->whereNotNull('read_at');
+        }
+        $changed->update(['read_at' => $read ? now() : null]);
 
-        return response()->json(['success' => true]);
+        return response()->json([
+            'success' => true,
+            'read' => $read,
+            'unread_count' => (clone $query)->whereNull('read_at')->count(),
+        ]);
     }
 
     /**

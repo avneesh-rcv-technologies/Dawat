@@ -32,7 +32,7 @@ class CustomerAuthApiController extends Controller
         try {
             $request->validate([
                 'email' => 'required|email',
-                'password' => 'required|string|min:6',
+                'password' => 'required|string',
             ]);
 
             $result = $this->customerAuthService->login($request->only('email', 'password'));
@@ -81,8 +81,12 @@ class CustomerAuthApiController extends Controller
             $request->validate([
                 'name' => 'required|string|max:255',
                 'email' => 'required|email|unique:customers,email',
-                'password' => ['required', 'string', 'confirmed', new StrongPassword()],
-                'phone' => 'nullable|string|max:20',
+                'password' => ['bail', 'required', 'string', new StrongPassword(stopOnFirstFailure: true), 'confirmed'],
+                'phone' => ['nullable', 'string', new \Modules\Core\Rules\PhoneNumber()],
+            ], [
+                'password.required' => 'Password is required.',
+                'password.string' => 'Password must be a string.',
+                'password.confirmed' => 'Password confirmation does not match.',
             ]);
 
             $result = $this->customerAuthService->register($request->only('name', 'email', 'password', 'phone'));
@@ -104,7 +108,7 @@ class CustomerAuthApiController extends Controller
         } catch (ValidationException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Validation failed',
+                'message' => collect($e->errors())->flatten()->first() ?? 'Validation failed',
                 'errors' => $e->errors()
             ], 422);
         } catch (\Exception $e) {
@@ -265,14 +269,11 @@ class CustomerAuthApiController extends Controller
 
             $request->validate([
                 'name'  => 'required|string|max:255',
-                'email' => [
-                    'sometimes',
-                    'filled',
-                    'email',
-                    Rule::unique('customers', 'email')->ignore($customer->id),
-                ],
-                'phone' => 'nullable|string|max:20',
+                'email' => ['missing'],
+                'phone' => ['nullable', 'string', new \Modules\Core\Rules\PhoneNumber()],
                 'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048'
+            ], [
+                'email.missing' => 'Email cannot be updated.',
             ]);
 
 
@@ -282,7 +283,7 @@ class CustomerAuthApiController extends Controller
 
             $result = $this->customerAuthService->updateProfile(
                 $customer,
-                $request->only('name', 'email', 'phone')
+                $request->only('name', 'phone')
             );
 
             // Fresh customer data with updated image
@@ -305,8 +306,8 @@ class CustomerAuthApiController extends Controller
             return response()->json([
                 'success' => false,
                 'message' =>  $e->getMessage(),
-                // 'errors'  => $e->errors()
-            ], 500);
+                'errors' => $e->errors(),
+            ], 422);
         }
     }
 

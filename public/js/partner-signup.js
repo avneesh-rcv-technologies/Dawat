@@ -115,7 +115,7 @@
             return false;
         } else if (input.name === 'password') {
             const password = input.value;
-            if (password.length < 8 || password.length > 16) text = 'Use a password with 8 to 16 characters.';
+            if (Array.from(password).length < 8 || Array.from(password).length > 12) text = 'Use a password with 8 to 12 characters.';
             else if (!/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password) || !/[^a-zA-Z0-9\s]/.test(password)) {
                 text = 'Include an uppercase letter, a lowercase letter, a number and a special character.';
             }
@@ -162,7 +162,7 @@
             draft.restaurant_name.trim().length < 2 || draft.restaurant_name.length > 150 ||
             !/\p{L}/u.test(draft.restaurant_name) || draft.address.length > 100 ||
             (draft.postal_code.trim().length < 5 || draft.postal_code.trim().length > 9) ||
-            !/^[0-9]{7,16}$/.test(draft.phone)) {
+            !/^[0-9]{10}$/.test(draft.phone)) {
             const error = new Error('Your restaurant information is missing or incomplete. Please complete it on the Partner with us page before signing up.');
             error.code = 'missing_restaurant_information';
             throw error;

@@ -1,6 +1,8 @@
 <?php
 namespace Modules\Orders\Models;
 
+use Modules\Core\Casts\DecodedText;
+
 use Illuminate\Database\Eloquent\Model;
 use Modules\Orders\Models\Order;
 use Modules\Payments\Models\Payment;
@@ -26,6 +28,7 @@ class Transaction extends Model
     ];
 
     protected $casts = [
+        'notes' => DecodedText::class,
         'amount' => 'decimal:2',
         'metadata' => 'array',
         'processed_at' => 'datetime'

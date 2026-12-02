@@ -95,7 +95,7 @@
         const value = password.value;
         let error = '';
         if (!value) error = 'Please enter a password.';
-        else if (value.length < 8 || value.length > 16) error = 'Use between 8 and 16 characters.';
+        else if (Array.from(value).length < 8 || Array.from(value).length > 12) error = 'Use between 8 and 12 characters.';
         else {
             const missing = [];
             if (!/[A-Z]/.test(value)) missing.push('an uppercase letter');

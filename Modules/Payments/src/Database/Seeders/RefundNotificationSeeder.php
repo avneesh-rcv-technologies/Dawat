@@ -26,10 +26,6 @@ class RefundNotificationSeeder extends PaymentNotificationSeeder
                     ])],
                     'footer' => 'You received this email because the refund status for your order changed.',
                 ]),
-                'push_subject' => 'Refund {{refund_status}}',
-                'push_body' => '{{refund_amount}} for order {{order_number}}: {{status_message}}',
-                'variables' => ['order_number' => 'Order number', 'refund_amount' => 'Refund amount',
-                    'refund_status' => 'Refund status', 'status_message' => 'Status explanation'],
             ],
         ];
     }

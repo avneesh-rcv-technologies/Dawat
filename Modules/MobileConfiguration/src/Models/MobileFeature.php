@@ -2,6 +2,7 @@
 
 namespace Modules\MobileConfiguration\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
@@ -22,6 +23,7 @@ class MobileFeature extends Model
     ];
 
     protected $casts = [
+        'name' => DecodedText::class,
         'status' => 'boolean',
         'custom_items' => 'array',
     ];
@@ -67,4 +69,5 @@ class MobileFeature extends Model
         $service = app(\Modules\MobileConfiguration\Services\MobileFeatureService::class);
         return $service->getFeatureItems($this);
     }
+
 }

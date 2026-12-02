@@ -30,6 +30,10 @@ class NotificationTemplate extends Model
         $logo = fn_get_image('company_logo', 0)['url'] ?? '';
 
         return [
+            'support_contact_footer' => [
+                'value' => \Modules\EmailNotification\Support\SupportContact::footer(),
+                'description' => 'Support email footer from the company email setting',
+            ],
             'company_logo' => [
                 'value' => $logo,
                 'description' => 'URL of the company logo'
@@ -79,6 +83,8 @@ class NotificationTemplate extends Model
             $this->getDefaultVariableValues(),
             $data
         );
+        // Notification-specific variables must not replace the configured support contact.
+        $allVariables['support_contact_footer'] = \Modules\EmailNotification\Support\SupportContact::footer();
 
 
         return [

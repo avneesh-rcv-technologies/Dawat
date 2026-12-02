@@ -19,16 +19,18 @@ class RegisterMenuItems
             'label' => 'Order Management',
             'icon' => 'receipt',
             'permission' => 'admin.orders.index',
-            'position' => 79,
+            'position' => 70,
             'children' => [
                 [
                     'label' => 'Orders',
+                    'position' => 10,
                     'route' => 'admin.orders.index',
                     'guard' => 'admin',
                     'permission' => 'admin.orders.index',
                 ],
                 [
                     'label' => 'Transactions',
+                    'position' => 20,
                     'route' => 'admin.transactions.index',
                     'guard' => 'admin',
                     'permission' => 'admin.transactions.index',
@@ -40,7 +42,7 @@ class RegisterMenuItems
             'route' => 'admin.order-commissions.index',
             'icon' => 'account_balance_wallet',
             'visibility' => [OrderCommissionAccess::class, 'visibleInSidebar'],
-            'position' => 81,
+            'position' => 90,
         ]);
         $event->addItem([
             'label' => 'Refunds',

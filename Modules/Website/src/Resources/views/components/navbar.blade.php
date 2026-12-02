@@ -4,9 +4,12 @@
 --}}
 <nav class="flex items-center justify-between w-full">
 
-    {{-- Logo (Upright Roman Serif matching Figma) --}}
+    @php
+        $navbarCompanyLogo = fn_get_image('company_logo', 0)['url'] ?? null;
+        $navbarCompanyName = fn_get_setting('general.company.name') ?: 'Dawat';
+    @endphp
     <a href="{{ url('/') }}" class="flex items-center group flex-shrink-0">
-        <img {!! \Modules\Website\Support\WebsiteImages::attributes('website/images/dawat-wordmark.png', '(min-width: 1024px) 132px, 94px', 160) !!} alt="Dawat" class="block w-[94px] lg:w-[132px] h-auto" / loading="eager" decoding="async">
+        <img @if($navbarCompanyLogo) src="{{ $navbarCompanyLogo }}" @else {!! \Modules\Website\Support\WebsiteImages::attributes('website/images/dawat-wordmark.png', '(min-width: 1024px) 132px, 94px', 160) !!} @endif alt="{{ $navbarCompanyName }}" class="block w-[94px] lg:w-[132px] h-auto" loading="eager" decoding="async">
     </a>
 
     {{-- Center: Desktop Nav Links (Frame 1116607449) --}}
@@ -17,7 +20,7 @@
             ['label' => 'How it works',    'url' => route('website.how-it-works'),   'active' => request()->routeIs('website.how-it-works')],
             ['label' => 'Blogs',           'url' => route('website.blogs'),          'active' => request()->routeIs('website.blogs')],
             ['label' => 'Contact',         'url' => route('website.contact'),        'active' => request()->routeIs('website.contact')],
-            ['label' => 'Partner with us', 'url' => route('website.partner'),        'active' => request()->routeIs('website.partner')],
+            ['label' => 'Partner with us', 'url' => route('website.partner').'#restaurant-interest-form', 'active' => request()->routeIs('website.partner')],
         ];
     @endphp
 
@@ -77,7 +80,7 @@
 <div id="mobile-drawer" class="hidden fixed inset-0 z-[100] bg-[#000000] flex-col justify-between p-8 overscroll-contain">
     <div>
         <div class="flex items-center justify-between pb-6 border-b border-white/10">
-            <img {!! \Modules\Website\Support\WebsiteImages::attributes('website/images/dawat-wordmark.png', '(min-width: 1024px) 132px, 94px', 160) !!} alt="Dawat" class="block w-[132px] h-auto" / loading="eager" decoding="async">
+            <img @if($navbarCompanyLogo) src="{{ $navbarCompanyLogo }}" @else {!! \Modules\Website\Support\WebsiteImages::attributes('website/images/dawat-wordmark.png', '132px', 160) !!} @endif alt="{{ $navbarCompanyName }}" class="block w-[132px] h-auto" loading="eager" decoding="async">
             <button id="close-mobile-btn" class="p-2 text-white hover:text-[#FF6210] transition-colors" aria-label="Close Navigation">
                 <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>

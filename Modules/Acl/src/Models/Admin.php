@@ -2,6 +2,7 @@
 
 namespace Modules\Acl\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -13,7 +14,7 @@ class Admin extends Authenticatable
     use HasApiTokens, HasFactory, Notifiable;
 
     protected $table = 'admins';
-    
+
     protected $fillable = [
         'name',
         'email',
@@ -29,6 +30,7 @@ class Admin extends Authenticatable
     ];
 
     protected $casts = [
+        'name' => DecodedText::class,
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
     ];
@@ -49,7 +51,8 @@ class Admin extends Authenticatable
     }
 
 
-    public function logo(){
+    public function logo()
+    {
         return $this->hasOne(File::class, 'admin_id', 'id');
     }
 
@@ -93,4 +96,5 @@ class Admin extends Authenticatable
         return is_array($avatar) ? ($avatar['url'] ?? null) : null;
     }
 
+    // 
 }

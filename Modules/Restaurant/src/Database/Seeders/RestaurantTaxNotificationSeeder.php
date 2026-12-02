@@ -3,47 +3,36 @@
 namespace Modules\Restaurant\Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use Modules\EmailNotification\Support\SeederEmailView;
 use Modules\EmailNotification\Models\NotificationTemplate as EmailTemplate;
+use Modules\EmailNotification\Support\SeederEmailView;
 use Modules\Notifications\Models\NotificationChannel;
 use Modules\Notifications\Models\NotificationEvent;
 use Modules\Notifications\Models\NotificationMapping;
-use Modules\Restaurant\Notifications\RestaurantTaxSubmittedNotification;
 use Modules\Restaurant\Notifications\RestaurantTaxApprovedNotification;
 use Modules\Restaurant\Notifications\RestaurantTaxRejectedNotification;
-use Modules\WebPushNotification\Models\NotificationTemplate as WebPushTemplate;
+use Modules\Restaurant\Notifications\RestaurantTaxSubmittedNotification;
+use Modules\WebPushNotification\Support\WebPushTemplateCatalog;
 
 class RestaurantTaxNotificationSeeder extends Seeder
 {
     public function run(): void
     {
         foreach (['submitted' => 'Submitted', 'approved' => 'Approved', 'rejected' => 'Rejected'] as $action => $label) {
-            $code = 'restaurant_tax_' . $action;
+            $code = 'restaurant_tax_'.$action;
             $isReview = in_array($action, ['approved', 'rejected'], true);
-            $recipients = ['notify_restaurant' => true, 'notify_admin' => !$isReview];
+            $recipients = ['notify_restaurant' => true, 'notify_admin' => ! $isReview];
             $notification = match ($action) {
-                'approved' => new RestaurantTaxApprovedNotification(),
-                'rejected' => new RestaurantTaxRejectedNotification(),
-                default => new RestaurantTaxSubmittedNotification(),
+                'approved' => new RestaurantTaxApprovedNotification,
+                'rejected' => new RestaurantTaxRejectedNotification,
+                default => new RestaurantTaxSubmittedNotification,
             };
             $event = NotificationEvent::updateOrCreate(['event_code' => $code], [
                 'notification_class' => get_class($notification),
-                'event_name' => 'Restaurant Tax ' . $label,
-                'event_description' => 'Notifies ' . ($isReview ? 'the owner' : 'the owner and admin') . ' when tax information is ' . $action . '.',
+                'event_name' => 'Restaurant Tax '.$label,
+                'event_description' => 'Notifies '.($isReview ? 'the owner' : 'the owner and admin').' when tax information is '.$action.'.',
             ]);
             $template = $this->seedEmailTemplate($action);
-            $pushTemplate = WebPushTemplate::updateOrCreate(['name' => $code], [
-                'subject' => 'Tax Information ' . $label,
-                'body' => match ($action) {
-                    'approved' => '{{tax_type}} tax information for {{restaurant_name}} was approved on {{reviewed_at}}.',
-                    'rejected' => '{{tax_type}} tax information for {{restaurant_name}} was rejected. Reason: {{rejection_reason}}. Please update and resubmit.',
-                    default => '{{restaurant_name}} submitted {{tax_type}} tax information on {{updated_at}}. The tax step is awaiting review.',
-                },
-                'variables' => collect($notification->getAvailableVariables())
-                    ->map(fn ($description, $name) => ['name' => $name, 'description' => $description])
-                    ->values()->all(),
-                'is_active' => true,
-            ]);
+            $pushTemplate = WebPushTemplateCatalog::seed($code);
             $channel = NotificationChannel::where('name', 'email')->first();
             if ($channel) {
                 NotificationMapping::updateOrCreate(['event_id' => $event->id, 'channel_id' => $channel->id], [

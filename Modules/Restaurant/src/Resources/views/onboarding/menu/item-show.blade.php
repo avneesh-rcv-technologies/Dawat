@@ -197,4 +197,5 @@
             </section>
         </aside>
     </div>
+    @include('restaurant::onboarding.menu.partials.item-logs')
 @endsection

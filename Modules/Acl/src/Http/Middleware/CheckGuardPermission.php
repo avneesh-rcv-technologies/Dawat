@@ -80,7 +80,9 @@ class CheckGuardPermission
             }
             return redirect()->guest($url);
         }
-        $loginRoute = "{$firstGuard}.login.form";
+        // $loginRoute = "{$firstGuard}.login.form";
+        $loginRoute = "partner.login.form";
+
         if (\Route::has($loginRoute)) {
             return redirect()->route($loginRoute);
         }

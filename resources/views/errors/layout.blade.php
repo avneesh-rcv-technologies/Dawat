@@ -5,6 +5,12 @@
         404 => ['Page not found', "We couldn’t find that page.", 'The link may have changed, or the page may no longer be available.'],
     ];
     [$title, $heading, $description] = $pages[$status] ?? $pages[404];
+    $supportEmail = '';
+    try {
+        $supportEmail = \Modules\EmailNotification\Support\SupportContact::email();
+    } catch (\Throwable $exception) {
+        // Error pages must still render when settings or their database are unavailable.
+    }
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -60,6 +66,8 @@
         a:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
         .help { display: flex; gap: 9px; align-items: flex-start; margin: 28px 0 0; padding-top: 22px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; line-height: 1.7; }
         .help svg { flex-shrink: 0; margin-top: 2px; }
+        .help span { min-width: 0; }
+        .help a { color: var(--accent); text-decoration: underline; overflow-wrap: anywhere; }
         .footer { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 24px 0; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; }
         .footer-code { font-variant-numeric: tabular-nums; }
         @media (prefers-color-scheme: dark) {
@@ -120,10 +128,12 @@
                         <a class="button" href="{{ url('/') }}"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></svg>Back to home</a>
                         <a class="button secondary" id="go-back" href="{{ url('/') }}"><span aria-hidden="true">&larr;</span>Go back</a>
                     </nav>
+                    @if($supportEmail !== '')
                     <p class="help">
                         <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></svg>
-                        <span>Need help? Your administrator can help you find the right next step.</span>
+                        <span>Need help? Email <a href="mailto:{{ $supportEmail }}">{{ $supportEmail }}</a>.</span>
                     </p>
+                    @endif
                 </section>
             </div>
         </main>

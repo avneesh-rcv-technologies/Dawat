@@ -22,6 +22,7 @@ use Modules\Payments\Services\PaymentService;
 use Modules\Payments\Services\PaymentsService;
 use Modules\Payments\Services\RefundService;
 use Modules\Restaurant\Models\Restaurant;
+use Modules\Restaurant\Services\RestaurantOrderLimits;
 use Modules\Restaurant\Services\RestaurantOwnerRoleResolver;
 use Modules\Tax\Services\FoodItemTaxService;
 
@@ -75,15 +76,59 @@ class OrderService
             // Validate customer and restaurant
             $customer = $this->validateCustomer($orderData['customer_id']);
             $restaurant = $this->validateRestaurant($orderData['restaurant_id']);
+            if (in_array(strtolower($orderData['order_type'] ?? Order::TYPE_DELIVERY), ['takeaway', 'pickup'], true)
+                && ! $restaurant->is_takeaway) {
+                throw ValidationException::withMessages(['order_type' => 'Pickup is not available at this restaurant. Please choose delivery or another restaurant.']);
+            }
+            if ($cart !== null) {
+                $cart->loadMissing('items.servingOption');
+                foreach ($cart->items as $line) {
+                    RestaurantOrderLimits::assertQuantity($restaurant, (int) $line->quantity,
+                        $line->guest_count, $line->servingOption?->serve_type === 'per_person');
+                }
+            } else {
+                foreach ($orderData['order_items'] ?? [] as $line) {
+                    RestaurantOrderLimits::assertQuantity($restaurant, (int) ($line['quantity'] ?? 0));
+                }
+            }
+
+            $scheduleSnapshot = null;
+            if (in_array(strtolower($orderData['order_type'] ?? Order::TYPE_DELIVERY), ['delivery', 'takeaway', 'pickup'], true)) {
+                $schedule = $orderData['preferred_delivery_date'] ?? ($cart !== null ? $customer->preferred_delivery_date : null);
+                $scheduleSnapshot = app(\Modules\Restaurant\Services\OrderAdvanceNotice::class)->snapshot($restaurant, $schedule, $cart !== null);
+                $orderData['preferred_delivery_date'] = $schedule;
+                if ($schedule !== null && $schedule !== '') {
+                    $preparationMinutes = max(0, (int) config('orders.delivery.preparation_minutes', 30));
+                    $travelMinutes = $cart !== null && $cart->estimated_delivery_minutes !== null
+                        ? max(0, (int) $cart->estimated_delivery_minutes - $preparationMinutes) : 20;
+                    $scheduleSnapshot = array_merge($scheduleSnapshot, app(OrderFulfillmentSchedule::class)->calculate(
+                        $schedule, $orderData['order_type'] ?? Order::TYPE_DELIVERY,
+                        $preparationMinutes, $travelMinutes, config('app.timezone', 'UTC')
+                    ));
+                    app(OrderFulfillmentSchedule::class)->assertCanPrepare($scheduleSnapshot, $scheduleSnapshot['validated_at']);
+                }
+            }
 
             // Validate and prepare order data
             $preparedData = $this->prepareOrderData($orderData, $customer, $restaurant, $cart);
+            RestaurantOrderLimits::assertAmount($preparedData['order']['total']);
+            $preparedData['order']['schedule_policy_snapshot'] = $scheduleSnapshot;
+            if (isset($scheduleSnapshot['estimated_delivery_time'])) {
+                $preparedData['order']['estimated_delivery_time'] = $scheduleSnapshot['estimated_delivery_time'];
+                $preparedData['order']['estimated_delivery_minutes'] = $scheduleSnapshot['estimated_delivery_minutes'];
+                foreach ($preparedData['items'] as &$item) {
+                    $item['estimated_delivery_at'] = $scheduleSnapshot['estimated_delivery_time'];
+                    $item['estimated_delivery_minutes'] = $scheduleSnapshot['estimated_delivery_minutes'];
+                }
+                unset($item);
+            }
 
             // Create the order
             $order = Order::create($preparedData['order']);
 
             // Process order items
             $this->processOrderItems($order, $preparedData['items'], $cart !== null);
+            $this->captureAllergenSummary($order);
 
             // Process payment if required
             $clientSecret = null;
@@ -142,8 +187,16 @@ class OrderService
                 return $order;
             }
 
+            if ($error = app(OrderFulfillmentSchedule::class)->completionError($order->preferred_delivery_date, $order->order_type, $status)) {
+                throw ValidationException::withMessages(['status' => $error]);
+            }
+
             // Update the order status
-            $order->update(['status' => $status]);
+            $order->statusHistoryActor = $actor;
+            $order->update(array_merge(['status' => $status], $status === Order::STATUS_CANCELLED ? [
+                'cancelled_at' => now(),
+                'cancellation_reason' => $cancellationReason ?? $order->cancellation_reason,
+            ] : []));
 
             if ($status === Order::STATUS_CANCELLED) {
                 $actor ??= auth('admin')->user();
@@ -261,7 +314,7 @@ class OrderService
 
     protected function validateRestaurant(int $restaurantId): Restaurant
     {
-        $restaurant = Restaurant::findOrFail($restaurantId);
+        $restaurant = Restaurant::whereKey($restaurantId)->lockForUpdate()->firstOrFail();
 
         if (! $restaurant->isActive()) {
             throw new Exception('Restaurant is not active');
@@ -424,6 +477,15 @@ class OrderService
         ];
     }
 
+    protected function captureAllergenSummary(Order $order): void
+    {
+        $order->load('items');
+        $notice = app(\Modules\FoodManagements\Services\AllergenNotice::class);
+        $order->update([
+            'allergen_summary_snapshot' => $notice->summary($order->items->map(fn ($line) => $notice->forOrderItem($line))),
+        ]);
+    }
+
     protected function processOrderItems(Order $order, array $items, bool $fromCart = false): void
     {
         foreach ($items as $item) {
@@ -467,6 +529,7 @@ class OrderService
                 'item_type' => $itemType,
                 'item_id' => $itemId,
                 'item_name' => $fromCart ? ($item['item_name'] ?? $foodItem->name) : $foodItem->name,
+                'allergen_snapshot' => app(\Modules\FoodManagements\Services\AllergenNotice::class)->forItem($foodItem instanceof FoodItem ? $foodItem : null),
                 'sku' => $foodItem->sku ?? null,
                 'price' => $basePrice,
                 'quantity' => $quantity,
@@ -512,11 +575,15 @@ class OrderService
 
     protected function calculateEstimatedDeliveryTime(array $orderData, Restaurant $restaurant): Carbon
     {
+        if (! empty($orderData['preferred_delivery_date'])
+            && in_array(strtolower($orderData['order_type'] ?? Order::TYPE_DELIVERY), ['delivery', 'takeaway', 'pickup'], true)) {
+            return Carbon::parse($orderData['preferred_delivery_date'], config('app.timezone', 'UTC'));
+        }
         if (! empty($orderData['estimated_delivery_time'])) {
             return Carbon::parse($orderData['estimated_delivery_time']);
         }
         $orderType = $orderData['order_type'] ?? Order::TYPE_DELIVERY;
-        $preparationTime = $restaurant->order_time_limit ?? 30; // minutes
+        $preparationTime = max(0, (int) config('orders.delivery.preparation_minutes', 30));
 
         $additionalTime = match ($orderType) {
             Order::TYPE_DELIVERY => 20, // delivery time
@@ -756,6 +823,7 @@ class OrderService
             'vendor',
             'payments',
             'transactions.collector',
+            'statusHistories',
         ])->findOrFail($orderId);
 
         $order->items->loadMorph('item', [
@@ -810,6 +878,7 @@ class OrderService
 
         return [
             'order_id' => $order->id,
+            'status_history' => app(OrderPresentationService::class)->statusHistory($order),
             ...app(OrderPresentationService::class)->metadata($order),
             'order_number' => $order->order_number,
             'status' => $order->status,
@@ -852,6 +921,8 @@ class OrderService
             ],
             'restaurant_details' => $restaurant ? [
                 'id' => $restaurant->id,
+                'latitude' => $restaurant->latitude,
+                'longitude' => $restaurant->longitude,
                 'name' => $restaurant->name,
                 'phone' => $restaurant->phone ?? '',
                 'address' => ($restaurant->address_line1 ?? '').' '.($restaurant->address_line2 ?? ''),
@@ -1000,6 +1071,7 @@ class OrderService
                 // Simple implementation - you can make this more sophisticated
                 $order->items()->delete();
                 $this->processOrderItems($order, $updateData['items']);
+                $this->captureAllergenSummary($order);
             }
 
             return $order->fresh()->load('items', 'customer');

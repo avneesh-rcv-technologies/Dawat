@@ -51,6 +51,7 @@
         <span class="ra-total">{{ number_format($counts['all']) }} total reviews</span>
     </header>
     @if(session('success'))<div class="ra-flash">{{ session('success') }}</div>@endif
+    @error('rating_decision')<div role="alert" class="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{{ $message }}</div>@enderror
 
     <section class="ra-stats" aria-label="Restaurant rating summary">
         @foreach([['all','All reviews','★'],['pending','Pending review','◷'],['approved','Approved','✓'],['rejected','Rejected','×']] as [$key,$label,$icon])

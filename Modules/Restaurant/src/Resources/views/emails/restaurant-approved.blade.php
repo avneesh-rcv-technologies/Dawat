@@ -50,7 +50,8 @@
                 </td></tr>
                 <tr><td align="center" style="padding:28px 16px 0;font-family:Georgia,'Times New Roman',serif;font-size:20px;line-height:28px;color:#d6d6d6;">Good food brings people together.</td></tr>
                 <tr><td align="center" style="padding:12px 16px 0;font-size:12px;line-height:21px;color:#8f8f8f;">You received this email about your restaurant registration with Dawat.</td></tr>
-                <tr><td align="center" style="padding:12px 16px 0;font-size:12px;line-height:21px;"><a href="{{ $supportUrl }}" style="color:#ff9a66;text-decoration:underline;">Contact support</a>&nbsp;&nbsp;|&nbsp;&nbsp;<a href="{{ $privacyUrl }}" style="color:#ff9a66;text-decoration:underline;">Privacy policy</a></td></tr>
+                <tr><td align="center" style="padding:12px 16px 0;font-size:12px;line-height:21px;"><a href="{{ $privacyUrl }}" style="color:#ff9a66;text-decoration:underline;">Privacy policy</a></td></tr>
+                @include('emailnotification::emails.partials.support-footer')
                 <tr><td align="center" style="padding:12px 16px 0;font-size:11px;line-height:20px;color:#777777;">&copy; {{ $currentYear }} Dawat. All rights reserved.</td></tr>
             </table>
         </td></tr>

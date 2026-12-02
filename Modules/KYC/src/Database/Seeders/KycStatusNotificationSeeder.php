@@ -3,11 +3,13 @@
 namespace Modules\KYC\Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use Modules\EmailNotification\Support\SeederEmailView;
-use Modules\Notifications\Models\NotificationEvent;
-use Modules\Notifications\Models\NotificationChannel;
-use Modules\Notifications\Models\NotificationMapping;
 use Modules\EmailNotification\Models\NotificationTemplate as EmailTemplate;
+use Modules\EmailNotification\Support\SeederEmailView;
+use Modules\KYC\Notifications\KycStatusNotification;
+use Modules\Notifications\Models\NotificationChannel;
+use Modules\Notifications\Models\NotificationEvent;
+use Modules\Notifications\Models\NotificationMapping;
+use Modules\WebPushNotification\Support\WebPushTemplateCatalog;
 
 class KycStatusNotificationSeeder extends Seeder
 {
@@ -20,7 +22,7 @@ class KycStatusNotificationSeeder extends Seeder
         $event = NotificationEvent::updateOrCreate(
             ['event_code' => 'kyc_status'],
             [
-                'notification_class' => \Modules\KYC\Notifications\KycStatusNotification::class,
+                'notification_class' => KycStatusNotification::class,
                 'event_name' => 'KYC Status Update',
                 'event_description' => 'Notification sent when KYC or onboarding status changes (approved/rejected/under review)',
             ]
@@ -38,14 +40,7 @@ class KycStatusNotificationSeeder extends Seeder
 
         if (class_exists($webPushModel)) {
             echo "📱 Creating webpush template...\n";
-            $webPushTemplate = $webPushModel::updateOrCreate(
-                ['name' => 'KYC Status Update'],
-                [
-                    'subject' => 'KYC Status Update',
-                    'body' => '{{status_message}}',
-                    'is_active' => true
-                ]
-            );
+            $webPushTemplate = WebPushTemplateCatalog::seed('KYC Status Update');
             echo "WebPush template created (ID: {$webPushTemplate->id})\n\n";
         }
 
@@ -95,7 +90,7 @@ class KycStatusNotificationSeeder extends Seeder
         echo "Event Code: kyc_status\n";
         echo "Event ID: {$event->id}\n";
         echo " Email Template ID: {$emailTemplate->id}\n";
-        echo " WebPush Template ID: " . ($webPushTemplate ? $webPushTemplate->id : 'N/A') . "\n";
+        echo ' WebPush Template ID: '.($webPushTemplate ? $webPushTemplate->id : 'N/A')."\n";
         echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";
 
         $this->command->info(' KYC Status notification seeded successfully!');

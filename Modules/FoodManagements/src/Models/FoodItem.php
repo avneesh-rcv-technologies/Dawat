@@ -2,7 +2,7 @@
 
 namespace Modules\FoodManagements\Models;
 
-use Illuminate\Database\Eloquent\Casts\Attribute;
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -33,6 +33,9 @@ class FoodItem extends Model
     ];
 
     protected $casts = [
+        'long_description' => DecodedText::class,
+        'name' => DecodedText::class,
+        'description' => DecodedText::class,
         'dietary_label_ids' => 'array',
         'tax_percentage' => 'decimal:2',
         'in_stock' => 'boolean',
@@ -118,6 +121,11 @@ class FoodItem extends Model
     }
 
     /* ================= Relations ================= */
+
+    public function histories(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(FoodItemHistory::class)->orderByDesc('id');
+    }
 
     public function restaurant()
     {
@@ -280,26 +288,4 @@ class FoodItem extends Model
             ? $this->quantity . ' guests minimum'
             : $this->quantity . ' in stock';
     }
-
-      protected function name(): Attribute
-    {
-        return Attribute::make(
-            get: fn($value) => decode_html_entities($value)
-        );
-    }
-
-    protected function description(): Attribute
-    {
-        return Attribute::make(
-            get: fn($value) => decode_html_entities($value)
-        );
-    }
-
-    public function longDescription(): Attribute
-    {
-        return Attribute::make(
-            get: fn($value) => decode_html_entities($value)
-        );
-    }
-
 }

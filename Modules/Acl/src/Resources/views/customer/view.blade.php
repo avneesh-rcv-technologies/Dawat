@@ -1,26 +1,29 @@
 {{-- Version: 2.0 - Updated with proper tabs like restaurant view --}}
 @extends('backend::layouts.app')
 
-@section('title', 'View Customer')
+@section('title', 'Customer Details')
 
 @section('breadcrumbs')
     @php
         $breadcrumbs = [
             ['label' => 'Dashboard', 'url' => route('dashboard.index')],
-            ['label' => 'Customers', 'url' => route('admin.customer.index')],
-            ['label' => 'View Customer'],
+            ['label' => 'Customers', 'url' => $customersUrl],
+            ['label' => 'Customer Details'],
         ];
     @endphp
-    <x-breadcrumbs :breadcrumbs="$breadcrumbs" :name="'View Customer'" />
+    <x-breadcrumbs :breadcrumbs="$breadcrumbs" name="Customer Details" />
 @endsection
 
 @section('content')
-    <div class="container mx-auto">
+    <div class="customer-detail-page mx-auto">
+        @if($errors->any())
+            <div class="mb-5 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">{{ $errors->first() }}</div>
+        @endif
         <!-- Header -->
-        <div class="bg-white rounded-t-lg border-b border-gray-200 py-4 mb-6">
+        <div class="customer-profile-header bg-white rounded-t-lg border-b border-gray-200 py-4 mb-6">
             <div class="flex items-center justify-between">
                 <div class="flex items-center space-x-4">
-                    <a href="{{ route('admin.customer.index') }}"
+                    <a href="{{ $customersUrl }}" aria-label="Back to customers"
                         class="p-2 rounded-md hover:bg-gray-100 text-gray-600 hover:text-gray-900 transition">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
@@ -33,7 +36,7 @@
                     </div>
                     <div>
                         <h2 class="text-xl font-semibold text-gray-900">{{ $customer->name }}</h2>
-                        <p class="text-sm text-gray-500">Customer Details</p>
+                        <p class="text-sm text-gray-500">{{ $isRestaurantOwner ? "Customer activity at your restaurant" : "Customer profile and order activity" }}</p>
                     </div>
                 </div>
                 <div class="flex items-center space-x-3">
@@ -53,9 +56,10 @@
         <!-- Analytics Summary Cards (Always Visible) -->
         @if(isset($analytics))
         <div class="mb-6">
-            <div class="flex items-center justify-between mb-4">
+            <div class="customer-analytics-toolbar flex items-center justify-between mb-4">
                 <h3 class="text-lg font-semibold text-gray-900">Customer Analytics</h3>
-                <form method="GET" class="flex items-center gap-2">
+                <form method="GET" class="customer-profile-filter flex items-center gap-2">
+                    <input type="hidden" name="tab" value="{{ request('tab', 'details') }}" data-customer-tab-input>
                     <label class="flex items-center gap-2 text-sm text-gray-600">
                         <span>From</span>
                         <input type="date" name="date_from" value="{{ $dateFrom }}" class="px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:ring-2 focus:ring-blue-500 bg-white">
@@ -70,7 +74,7 @@
                 </form>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="customer-metrics grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div class="bg-white rounded-lg p-4 shadow-sm border border-gray-200">
                     <div class="flex items-center justify-between">
                         <div>
@@ -136,8 +140,8 @@
 
         <!-- Tabs -->
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 mb-6">
-            <div class="flex border-b border-gray-200">
-                <button class="tab-btn tab-active" data-tab="details">
+            <div class="customer-profile-tabs flex border-b border-gray-200" role="tablist" aria-label="Customer details sections">
+                <button type="button" class="tab-btn tab-active" data-tab="details">
                     <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
@@ -145,14 +149,14 @@
                     Details
                 </button>
                 @if(isset($analytics))
-                <button class="tab-btn" data-tab="orders">
+                <button type="button" class="tab-btn" data-tab="orders">
                     <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
                     </svg>
                     Orders
                 </button>
-                <button class="tab-btn" data-tab="restaurants">
+                <button type="button" class="tab-btn" data-tab="restaurants">
                     <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4">
@@ -160,7 +164,7 @@
                     </svg>
                     Restaurants
                 </button>
-                <button class="tab-btn" data-tab="transactions">
+                <button type="button" class="tab-btn" data-tab="transactions">
                     <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z">
@@ -202,34 +206,45 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-    /* ================= TAB INIT ================= */
-    document.querySelectorAll('.tab-content')
-        .forEach(c => c.classList.add('hidden'));
-
-    document.getElementById('tab-details')
-        ?.classList.remove('hidden');
-
-    document.querySelectorAll('.tab-btn')
-        .forEach(b => b.classList.remove('tab-active'));
-
-    document.querySelector('.tab-btn[data-tab="details"]')
-        ?.classList.add('tab-active');
-
-    /* ================= TAB SWITCH ================= */
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const tab = btn.dataset.tab;
-
-            document.querySelectorAll('.tab-content')
-                .forEach(c => c.classList.add('hidden'));
-
-            document.getElementById('tab-' + tab)
-                ?.classList.remove('hidden');
-
-            document.querySelectorAll('.tab-btn')
-                .forEach(b => b.classList.remove('tab-active'));
-
-            btn.classList.add('tab-active');
+    const page = document.querySelector('.customer-detail-page');
+    if (!page) return;
+    const buttons = Array.from(page.querySelectorAll('.customer-profile-tabs .tab-btn'));
+    const panels = Array.from(page.querySelectorAll('.tab-content'));
+    const tabInput = page.querySelector('[data-customer-tab-input]');
+    function activate(tab, updateUrl = false, focus = false) {
+        if (!buttons.some(button => button.dataset.tab === tab)) tab = 'details';
+        panels.forEach(panel => {
+            panel.classList.toggle('hidden', panel.id !== 'tab-' + tab);
+            panel.setAttribute('role', 'tabpanel');
+            panel.setAttribute('aria-labelledby', panel.id + '-button');
+        });
+        buttons.forEach(button => {
+            const active = button.dataset.tab === tab;
+            button.id = 'tab-' + button.dataset.tab + '-button';
+            button.setAttribute('role', 'tab');
+            button.setAttribute('aria-controls', 'tab-' + button.dataset.tab);
+            button.setAttribute('aria-selected', String(active));
+            button.tabIndex = active ? 0 : -1;
+            button.classList.toggle('tab-active', active);
+            if (active && focus) button.focus();
+        });
+        if (tabInput) tabInput.value = tab;
+        if (updateUrl) {
+            const url = new URL(window.location.href);
+            url.searchParams.set('tab', tab);
+            window.history.replaceState(null, '', url);
+        }
+    }
+    activate(new URL(window.location.href).searchParams.get('tab') || 'details');
+    buttons.forEach((button, index) => {
+        button.addEventListener('click', () => activate(button.dataset.tab, true));
+        button.addEventListener('keydown', event => {
+            const next = event.key === 'ArrowRight' ? (index + 1) % buttons.length
+                : event.key === 'ArrowLeft' ? (index + buttons.length - 1) % buttons.length
+                : event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : null;
+            if (next === null) return;
+            event.preventDefault();
+            activate(buttons[next].dataset.tab, true, true);
         });
     });
 });
@@ -237,7 +252,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 <style>
     /* Tab Styles */
-    .tab-btn {
+    .customer-detail-page .tab-btn {
         display: flex;
         align-items: center;
         padding: 1rem 1.5rem;
@@ -251,22 +266,22 @@ document.addEventListener('DOMContentLoaded', () => {
         border-radius: 0;
     }
 
-    .tab-btn:hover {
+    .customer-detail-page .tab-btn:hover {
         color: #374151;
         background-color: #f9fafb;
     }
 
-    .tab-btn.tab-active {
+    .customer-detail-page .tab-btn.tab-active {
         color: #9333EA;
         border-bottom-color: #9333EA;
         background-color: #faf5ff;
     }
 
-    .tab-content {
-        animation: fadeIn 0.3s ease-in-out;
+    .customer-detail-page .tab-content {
+        animation: customerDetailFadeIn 0.3s ease-in-out;
     }
 
-    @keyframes fadeIn {
+    @keyframes customerDetailFadeIn {
         from {
             opacity: 0;
             transform: translateY(10px);
@@ -277,5 +292,42 @@ document.addEventListener('DOMContentLoaded', () => {
             transform: translateY(0);
         }
     }
+    .customer-detail-page { min-width:0;color:#253249; }
+    .customer-detail-page .customer-profile-header { border:1px solid #e2e8ee;border-radius:14px;padding:22px 24px;box-shadow:0 1px 3px #18223505; }
+    .customer-detail-page .customer-profile-header > div { gap:16px;flex-wrap:wrap; }
+    .customer-detail-page .customer-profile-header h2 { overflow-wrap:anywhere;font-size:22px; }
+    .customer-detail-page .customer-profile-header p { margin-top:4px;line-height:1.6; }
+    .customer-detail-page .customer-analytics-toolbar { gap:16px;flex-wrap:wrap; }
+    .customer-detail-page .customer-profile-filter { flex-wrap:wrap;gap:10px; }
+    .customer-detail-page .customer-profile-filter input[type=date] { min-height:38px;max-width:160px; }
+    .customer-detail-page .customer-metrics > div { border-radius:12px;box-shadow:0 1px 3px #18223505;padding:20px;min-width:0; }
+    .customer-detail-page .customer-metrics .text-2xl { font-variant-numeric:tabular-nums;overflow-wrap:anywhere; }
+    .customer-detail-page .customer-profile-tabs { overflow-x:auto; }
+    .customer-detail-page .tab-btn { white-space:nowrap;flex:none;min-height:52px;border-bottom:2px solid transparent; }
+    .customer-detail-page .tab-btn.tab-active { color:#c2470a;background:#fff5ec;border-bottom-color:#ff6210; }
+    .customer-detail-page .tab-content > .bg-white { border-radius:14px;box-shadow:0 1px 3px #18223505; }
+    .customer-detail-page .customer-info-card { border:1px solid #e4e9ef;border-radius:10px;background:#fafbfd;padding:22px;min-width:0; }
+    .customer-detail-page .customer-info-card h3 { font-size:15px;font-weight:650;margin:0 0 18px; }
+    .customer-detail-page .customer-info-card dl { margin:0; }
+    .customer-detail-page .customer-info-card dl > div { display:grid;grid-template-columns:minmax(110px,1fr) minmax(0,1.5fr);gap:16px;padding:11px 0;border-bottom:1px solid #e9edf2;font-size:13px;line-height:1.7; }
+    .customer-detail-page .customer-info-card dl > div:last-child { border-bottom:0; }
+    .customer-detail-page .customer-info-card dt { color:#7b8798; }
+    .customer-detail-page .customer-info-card dd { margin:0;text-align:right;overflow-wrap:anywhere; }
+    .customer-detail-page .customer-info-card a { color:#b7440b;text-decoration:none; }
+    .customer-detail-page .customer-info-card a:hover { text-decoration:underline; }
+    .customer-detail-page :is(a,button,input):focus-visible { outline:2px solid #e45a0a;outline-offset:3px; }
+    @media(max-width:640px) {
+        .customer-detail-page .customer-profile-header { padding:18px; }
+        .customer-detail-page .customer-profile-header .space-x-4 { gap:12px; }
+        .customer-detail-page .customer-profile-header h2 { font-size:19px; }
+        .customer-detail-page .customer-profile-filter { width:100%; }
+        .customer-detail-page .customer-profile-filter label { flex:1 1 140px;flex-wrap:wrap; }
+        .customer-detail-page .customer-profile-filter input[type=date] { width:100%;max-width:none; }
+        .customer-detail-page .tab-btn { padding:12px 16px;font-size:13px; }
+        .customer-detail-page .customer-info-card { padding:16px; }
+        .customer-detail-page .customer-info-card dl > div { grid-template-columns:minmax(0,1fr);gap:3px; }
+        .customer-detail-page .customer-info-card dd { text-align:left; }
+    }
+    @media(prefers-reduced-motion:reduce) { .customer-detail-page .tab-content { animation:none; } }
 </style>
 @endsection

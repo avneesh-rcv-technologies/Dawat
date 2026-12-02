@@ -133,7 +133,7 @@ class RestaurantController extends Controller
         $isEdit = !empty($restaurantId);
         $rules = [
             'name'        => 'required|string|max:150',
-            'phone'       => 'required|string|max:20',
+            'phone'       => ['required', 'string', new \Modules\Core\Rules\PhoneNumber()],
             'description' => 'nullable|string',
             'image'       => 'nullable|image',
         ];
@@ -330,6 +330,9 @@ class RestaurantController extends Controller
         if ($isRestaurantOwner) {
             abort_unless(\Modules\Restaurant\Models\Restaurant::whereKey($id)
                 ->where('admin_id', auth('admin')->id())->exists(), 403);
+            if (request('tab') === 'customers') {
+                return redirect()->route('admin.restaurant.customers.index');
+            }
         }
         $reviewFilters = [];
         if ($isRestaurantOwner && request('tab') === 'reviews') {
@@ -347,6 +350,9 @@ class RestaurantController extends Controller
             abort_unless($canViewPayouts, 403);
         }
         $payoutData = $canViewPayouts ? $payoutReport->page((int) $id, auth('admin')->user(), $payoutFilters) : null;
+        if ($isRestaurantOwner && request('tab') === 'payouts') {
+            return redirect()->route('admin.restaurant.payouts.index', $payoutFilters);
+        }
         $historySteps = \Modules\Restaurant\Enums\OnboardingStep::required();
         $historyFilter = request()->query('history_step', 'all');
         abort_unless(is_string($historyFilter) && in_array($historyFilter, array_merge(

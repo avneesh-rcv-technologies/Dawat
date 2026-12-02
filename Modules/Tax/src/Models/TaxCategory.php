@@ -2,6 +2,7 @@
 
 namespace Modules\Tax\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Model;
 
 class TaxCategory extends Model
@@ -14,6 +15,8 @@ class TaxCategory extends Model
     ];
 
     protected $casts = [
+        'description' => DecodedText::class,
+        'name' => DecodedText::class,
         'status' => 'boolean'
     ];
 

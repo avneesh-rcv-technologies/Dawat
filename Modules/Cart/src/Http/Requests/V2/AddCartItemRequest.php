@@ -17,7 +17,7 @@ class AddCartItemRequest extends FormRequest
             'restaurant_id' => ['required', 'integer', 'min:1'],
             'item_id' => ['required', 'integer', 'min:1'],
             'serving_option_id' => ['required', 'integer', 'min:1'],
-            'quantity' => ['required', 'integer', 'min:1', 'max:'.config('cart.max_quantity_per_item', 100)],
+            'quantity' => ['required', 'integer', 'min:1', 'max:'.config('cart.max_quantity_per_item', 1000000)],
             'guest_count' => ['nullable', 'integer', 'min:1', 'max:2147483647'],
             'event_guest_count' => ['nullable', 'integer', 'min:1', 'max:2147483647'],
             'note' => ['nullable', 'string', 'max:500'],

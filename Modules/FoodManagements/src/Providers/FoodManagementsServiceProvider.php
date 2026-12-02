@@ -16,6 +16,7 @@ class FoodManagementsServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->singleton(\Modules\FoodManagements\Services\FoodItemHistoryService::class);
         // Merge all module config files
         $this->registerModuleConfigs();
 

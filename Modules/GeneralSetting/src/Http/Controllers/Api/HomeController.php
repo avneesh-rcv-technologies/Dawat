@@ -4,6 +4,7 @@ namespace Modules\GeneralSetting\Http\Controllers\Api;
 
 use Illuminate\Routing\Controller;
 use Illuminate\Http\Request;
+use Modules\MobileConfiguration\Models\MobileCms;
 
 class HomeController extends Controller
 {
@@ -14,11 +15,20 @@ class HomeController extends Controller
         ]);
     }
 
-    public function getTermsAndConditions()
+    public function getTermsAndConditions(MobileCms $mobileCms)
     {
-        $termsAndConditions = (function_exists('fn_get_setting')) ? fn_get_setting('general.company.terms_and_conditions') : null;
+        $terms = $mobileCms->newQuery()
+            ->with('cmsPage')
+            ->where('status', true)
+            ->whereHas('cmsPage', fn ($page) => $page
+                ->where('slug', 'terms-condition')
+                ->where('status', true))
+            ->orderBy('position')
+            ->orderBy('id')
+            ->first();
+
         return response()->json([
-            'terms_and_conditions' => $termsAndConditions ?? '',
+            'terms_and_conditions' => $terms?->cmsPage?->description ?? '',
         ]);
     }
 }

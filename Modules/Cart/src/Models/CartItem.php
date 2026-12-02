@@ -2,6 +2,8 @@
 
 namespace Modules\Cart\Models;
 
+use Modules\Core\Casts\DecodedText;
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -49,6 +51,13 @@ class CartItem extends Model
     ];
 
     protected $casts = [
+        'special_instructions' => DecodedText::class,
+        'serving_name' => DecodedText::class,
+        'display_title' => DecodedText::class,
+        'display_subtitle' => DecodedText::class,
+        'note' => DecodedText::class,
+        'display_price_label' => DecodedText::class,
+        'display_unit_label' => DecodedText::class,
         'delivery_fee' => 'decimal:2',
         'estimated_delivery_minutes' => 'integer',
         'estimated_delivery_at' => 'datetime',

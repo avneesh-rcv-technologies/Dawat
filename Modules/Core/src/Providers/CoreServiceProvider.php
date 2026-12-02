@@ -130,9 +130,6 @@ class CoreServiceProvider extends ServiceProvider
                     config(['app.locale' => $locale]);
                     app()->setLocale($locale);
 
-                    $debugMode = fn_get_setting('general.debug_mode') ?? config('app.debug', false);
-                    config(['app.debug' => $debugMode]);
-
                     $fallbackLocale = config('app.fallback_locale', 'en');
                     config(['app.fallback_locale' => $fallbackLocale]);
                 } catch (\Throwable $e) {

@@ -86,7 +86,7 @@ class RestaurantOnboardingController
             'owner_name' => 'required|string|max:255',
             'email' => 'bail|required|string|max:255|email:rfc,dns|unique:admins,email',
             'restaurant_name' => 'required|string|min:2|max:150',
-            'phone' => 'required|string|max:20',
+            'phone' => ['required', 'string', new \Modules\Core\Rules\PhoneNumber()],
             'country_id' => ['required', 'integer', Rule::exists('countries', 'id')],
             'state_id' => ['required', 'integer', Rule::exists('country_states', 'id')
                 ->where('country_id', is_scalar($request->input('country_id')) ? $request->input('country_id') : null)],

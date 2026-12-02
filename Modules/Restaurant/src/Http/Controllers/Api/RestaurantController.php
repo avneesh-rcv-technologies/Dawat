@@ -4,6 +4,7 @@ namespace Modules\Restaurant\Http\Controllers\Api;
 
 use Illuminate\Routing\Controller;
 use Illuminate\Http\Request;
+use Modules\Restaurant\Http\Requests\CustomerRestaurantFilters;
 use Modules\Restaurant\Services\RestaurantService;
 use Modules\Filemanager\Services\FileService;
 use Modules\Rating\Models\Rating;
@@ -20,7 +21,7 @@ class RestaurantController extends Controller
     /**
      * get restaurant list
      */
-    public function index(Request $request)
+    public function index(CustomerRestaurantFilters $request)
     {
         // Get admin gallery images for home screen
         $adminGalleryRaw = $this->fileService->getFiles('admin_gallery', 1);
@@ -35,10 +36,10 @@ class RestaurantController extends Controller
         })->values()->all();
 
         // Get restaurants with filters
-        $filters = $request->only(['food_type', 'search', 'per_page']);
+        $filters = $request->validated();
         $filters['user_lat']  = $request->input('latitude');
         $filters['user_lng']  = $request->input('longitude');
-        $filters['radius_miles'] = (float) fn_get_setting('general.restaurant_radius_miles', 0);
+        $filters['radius_miles'] = $request->input('radius_miles') ?? (float) fn_get_setting('general.restaurant_radius_miles', 0);
 
         $restaurants = $this->restaurantService->getAllRestaurants($filters);
         $restaurantIds = $restaurants->getCollection()->pluck('id');
@@ -62,6 +63,7 @@ class RestaurantController extends Controller
             return [
                 'id'          => $restaurant->id,
                 'name'        => $restaurant->name,
+                ...app(\Modules\Restaurant\Services\OrderAdvanceNotice::class)->policy($restaurant),
                 'description' => $restaurant->description,
                 'average_rating' => (float) ($ratingSummaries->get($restaurant->id)?->average_rating ?? 0),
                 'rating_count' => (int) ($ratingSummaries->get($restaurant->id)?->rating_count ?? 0),
@@ -93,6 +95,9 @@ class RestaurantController extends Controller
                     'per_page'     => $restaurants->perPage(),
                     'total'        => $restaurants->total(),
                     'last_page'    => $restaurants->lastPage(),
+                    'next_page' => $restaurants->appends($request->validated())->nextPageUrl(),
+                    'prev_page' => $restaurants->previousPageUrl(),
+                    'applied_filters' => $request->validated(),
                 ],
             ],
         ]);
@@ -244,163 +249,13 @@ class RestaurantController extends Controller
         ]);
     }
 
-    /**
-     * Get today's opening hours for a restaurant
-     */
     private function getTodayHours($restaurant): ?array
     {
-        if (!$restaurant?->hours) {
-            return null;
-        }
-
-        $hoursRecord = $restaurant->hours;
-        $hoursData = is_object($hoursRecord) && isset($hoursRecord->hours)
-            ? $hoursRecord->hours
-            : $hoursRecord;
-
-        if (is_string($hoursData)) {
-            $hoursData = json_decode($hoursData, true);
-        }
-
-        if (!is_array($hoursData)) {
-            return null;
-        }
-
-        $today = strtolower(now()->format('l'));
-        $dayKey = $today;
-        if (!array_key_exists($dayKey, $hoursData)) {
-            $dayKey = ucfirst($today);
-        }
-
-        $dayHours = $hoursData[$dayKey] ?? [];
-        $wholeDayOpen = (bool) (data_get($hoursData, 'is_open_whole_day', false) || data_get($hoursRecord, 'is_open_whole_day', false));
-
-        if ($wholeDayOpen) {
-            return [
-                'day' => ucfirst($today),
-                'open' => true,
-                'from' => '00:00',
-                'to' => '23:59',
-                'intervals' => [[
-                    'from' => '00:00',
-                    'to' => '23:59',
-                ]],
-            ];
-        }
-
-        if (!is_array($dayHours) || empty($dayHours)) {
-            return [
-                'day' => ucfirst($today),
-                'open' => false,
-                'from' => null,
-                'to' => null,
-                'intervals' => [],
-            ];
-        }
-
-        $intervals = $dayHours;
-        if (array_keys($dayHours) !== range(0, count($dayHours) - 1)) {
-            $intervals = [$dayHours];
-        }
-
-        $normalizedIntervals = [];
-        foreach ($intervals as $interval) {
-            if (!is_array($interval)) {
-                continue;
-            }
-
-            $open = isset($interval['open']) ? (bool) $interval['open'] : true;
-            if (!$open) {
-                continue;
-            }
-
-            $from = $interval['from'] ?? null;
-            $to = $interval['to'] ?? null;
-            if ($from && $to) {
-                $normalizedIntervals[] = ['from' => $from, 'to' => $to];
-            }
-        }
-
-        $currentTime = now()->format('H:i');
-        $matchedInterval = null;
-
-        foreach ($normalizedIntervals as $interval) {
-            if ($this->isTimeWithinInterval($currentTime, $interval['from'], $interval['to'])) {
-                $matchedInterval = $interval;
-                break;
-            }
-        }
-
-        return [
-            'day' => ucfirst($today),
-            'open' => !empty($matchedInterval),
-            'from' => $matchedInterval['from'] ?? null,
-            'to' => $matchedInterval['to'] ?? null,
-            'intervals' => $normalizedIntervals,
-        ];
+        return app(\Modules\Restaurant\Services\RestaurantAvailability::class)->todayHours($restaurant);
     }
 
-    private function isTimeWithinInterval(string $currentTime, string $from, string $to): bool
-    {
-        $currentMinutes = $this->timeToMinutes($currentTime);
-        $startMinutes = $this->timeToMinutes($from);
-        $endMinutes = $this->timeToMinutes($to);
-
-        if ($startMinutes <= $endMinutes) {
-            return $currentMinutes >= $startMinutes && $currentMinutes <= $endMinutes;
-        }
-
-        return $currentMinutes >= $startMinutes || $currentMinutes <= $endMinutes;
-    }
-
-    private function timeToMinutes(string $time): int
-    {
-        [$hours, $minutes] = array_pad(explode(':', $time), 2, '00');
-
-        return ((int) $hours * 60) + (int) $minutes;
-    }
-
-    /**
-     * Check if restaurant is currently open based on time
-     */
     private function isRestaurantOpen($restaurant): bool
     {
-        if (!$restaurant || !$restaurant->is_accepting_orders) {
-            return false;
-        }
-
-        if ($this->isHolidayToday($restaurant)) {
-            return false;
-        }
-
-        $todayHours = $this->getTodayHours($restaurant);
-        if (!$todayHours) {
-            return false;
-        }
-
-        return (bool) ($todayHours['open'] ?? false);
-    }
-
-    /**
-     * Check if today is a holiday for the restaurant
-     */
-    private function isHolidayToday($restaurant): bool
-    {
-        $holidays = $restaurant->holidays ?? [];
-        if (empty($holidays)) {
-            return false;
-        }
-
-        $today = now()->format('Y-m-d');
-
-        return collect($holidays)->contains(function ($holiday) use ($today) {
-            $holidayDate = is_object($holiday) ? ($holiday->date ?? null) : ($holiday['date'] ?? null);
-
-            if (!$holidayDate) {
-                return false;
-            }
-
-            return \Carbon\Carbon::parse($holidayDate)->format('Y-m-d') === $today;
-        });
+        return app(\Modules\Restaurant\Services\RestaurantAvailability::class)->isOpen($restaurant);
     }
 }

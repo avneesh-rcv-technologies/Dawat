@@ -21,7 +21,7 @@ class DashboardController extends Controller
         $data['isOwnerDashboard'] = app(RestaurantApprovalAccess::class)->isOwner($actor);
         $data['ownerDashboard'] = null;
         $settings = app(SettingService::class);
-            $timezone = $settings->getValidatedTimezone() ?? config('app.timezone', 'UTC');
+            $timezone = $settings->getValidatedTimezone() ?: config('app.timezone', 'UTC');
             $defaultCurrency = (string) $settings->get('general.currency', 'USD');
             $filters = DashboardFilters::from($request->query(), $timezone, $defaultCurrency ?: 'USD');
             $data += ['filters' => $filters];

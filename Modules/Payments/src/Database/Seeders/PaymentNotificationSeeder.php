@@ -3,25 +3,32 @@
 namespace Modules\Payments\Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use Modules\Notifications\Models\NotificationEvent;
-use Modules\Notifications\Models\NotificationChannel;
-use Modules\Notifications\Models\NotificationMapping;
+use Illuminate\Support\Facades\DB;
+use Modules\EmailNotification\Channels\EmailChannel;
 use Modules\EmailNotification\Models\NotificationTemplate as EmailTemplate;
 use Modules\EmailNotification\Support\DawatEmail;
-use Modules\WebPushNotification\Models\NotificationTemplate as WebPushTemplate;
+use Modules\Notifications\Models\NotificationChannel;
+use Modules\Notifications\Models\NotificationEvent;
+use Modules\Notifications\Models\NotificationMapping;
+use Modules\Payments\Notifications\PaymentFailedNotification;
+use Modules\Payments\Notifications\PaymentInitiatedNotification;
+use Modules\Payments\Notifications\PaymentRefundedNotification;
+use Modules\Payments\Notifications\PaymentSuccessNotification;
+use Modules\WebPushNotification\Channels\WebPushChannel;
+use Modules\WebPushNotification\Support\WebPushTemplateCatalog;
 
 class PaymentNotificationSeeder extends Seeder
 {
     public function run(): void
     {
-        \Illuminate\Support\Facades\DB::transaction(function () {
+        DB::transaction(function () {
             $channels = [
                 'email' => NotificationChannel::firstOrCreate(['name' => 'email'], [
-                    'channel_class' => \Modules\EmailNotification\Channels\EmailChannel::class,
+                    'channel_class' => EmailChannel::class,
                     'status' => true, 'config' => [],
                 ]),
                 'webpush' => NotificationChannel::firstOrCreate(['name' => 'webpush'], [
-                    'channel_class' => \Modules\WebPushNotification\Channels\WebPushChannel::class,
+                    'channel_class' => WebPushChannel::class,
                     'status' => true, 'config' => [],
                 ]),
             ];
@@ -33,10 +40,7 @@ class PaymentNotificationSeeder extends Seeder
                 $email = EmailTemplate::updateOrCreate(['name' => $code, 'locale' => 'en'], [
                     'subject' => $definition['email_subject'], 'content' => $definition['email_content'], 'status' => true,
                 ]);
-                $push = WebPushTemplate::updateOrCreate(['name' => $code], [
-                    'subject' => $definition['push_subject'], 'body' => $definition['push_body'],
-                    'variables' => $definition['variables'], 'is_active' => true,
-                ]);
+                $push = WebPushTemplateCatalog::seed($code);
                 $notification = (new \ReflectionClass($definition['notification_class']))->newInstanceWithoutConstructor();
                 $recipients = array_fill_keys(array_keys($notification->getAvailableRecipients()), false);
                 $recipients['notify_customer'] = true;
@@ -58,39 +62,27 @@ class PaymentNotificationSeeder extends Seeder
         return [
             'payment_initiated' => [
                 'name' => 'Payment Initiated', 'description' => 'Triggered when a payment is initiated',
-                'notification_class' => \Modules\Payments\Notifications\PaymentInitiatedNotification::class,
+                'notification_class' => PaymentInitiatedNotification::class,
                 'email_subject' => 'Payment Processing - {{order_number}}',
                 'email_content' => $this->getPaymentInitiatedEmailTemplate(),
-                'push_subject' => 'Processing Payment',
-                'push_body' => 'Your payment for order {{order_number}} is being processed.',
-                'variables' => ['order_number' => 'Order number'],
             ],
             'payment_success' => [
                 'name' => 'Payment Successful', 'description' => 'Triggered when payment is successfully processed',
-                'notification_class' => \Modules\Payments\Notifications\PaymentSuccessNotification::class,
+                'notification_class' => PaymentSuccessNotification::class,
                 'email_subject' => 'Payment Confirmed - {{order_number}}',
                 'email_content' => $this->getPaymentSuccessEmailTemplate(),
-                'push_subject' => 'Payment Successful',
-                'push_body' => 'Payment of {{payment_amount}} for order {{order_number}} confirmed.',
-                'variables' => ['order_number' => 'Order number', 'payment_amount' => 'Payment amount'],
             ],
             'payment_failed' => [
                 'name' => 'Payment Failed', 'description' => 'Triggered when payment fails',
-                'notification_class' => \Modules\Payments\Notifications\PaymentFailedNotification::class,
+                'notification_class' => PaymentFailedNotification::class,
                 'email_subject' => 'Payment Failed - {{order_number}}',
                 'email_content' => $this->getPaymentFailedEmailTemplate(),
-                'push_subject' => 'Payment Failed',
-                'push_body' => 'Payment for order {{order_number}} failed. Please try again.',
-                'variables' => ['order_number' => 'Order number'],
             ],
             'payment_refunded' => [
                 'name' => 'Payment Refunded', 'description' => 'Triggered when payment is refunded',
-                'notification_class' => \Modules\Payments\Notifications\PaymentRefundedNotification::class,
+                'notification_class' => PaymentRefundedNotification::class,
                 'email_subject' => 'Refund Processed - {{order_number}}',
                 'email_content' => $this->getPaymentRefundedEmailTemplate(),
-                'push_subject' => 'Refund Processed',
-                'push_body' => 'Refund of {{refund_amount}} for order {{order_number}} has been processed.',
-                'variables' => ['order_number' => 'Order number', 'refund_amount' => 'Refund amount'],
             ],
         ];
     }
@@ -188,7 +180,6 @@ class PaymentNotificationSeeder extends Seeder
                     'Status' => 'Processed',
                 ]),
             ],
-            'buttons' => [DawatEmail::button('Contact support', '{{support_link}}')],
             'notes' => 'If you have any questions about this refund, our support team is happy to help.',
             'footer' => 'You received this email because a refund was issued for your Dawat order.',
         ]);

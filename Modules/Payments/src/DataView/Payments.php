@@ -153,15 +153,15 @@ class Payments extends DataGrid
             ]);
         }
 
-        if (bouncer()->hasPermission('admin.payments.destroy')) {
-            $this->addAction([
-                'icon' => 'delete',
-                'title' => 'Delete',
-                'method' => 'DELETE',
-                'url' => function ($row) {
-                    return route('admin.payments.destroy', $row->id);
-                },
-            ]);
-        }
+        // if (bouncer()->hasPermission('admin.payments.destroy')) {
+        //     $this->addAction([
+        //         'icon' => 'delete',
+        //         'title' => 'Delete',
+        //         'method' => 'DELETE',
+        //         'url' => function ($row) {
+        //             return route('admin.payments.destroy', $row->id);
+        //         },
+        //     ]);
+        // }
     }
 }

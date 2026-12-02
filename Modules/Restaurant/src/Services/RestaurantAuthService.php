@@ -90,7 +90,7 @@ class RestaurantAuthService
 
     //         'password.required' => 'Password is required.',
     //         'password.min' => 'Password must be at least 8 characters.',
-    //         'password.max' => 'Password must not exceed 16 characters.',
+    //         'password.max' => 'Password must not exceed 12 characters.',
     //         'password.confirmed' => 'Password confirmation does not match.',
 
     //         'phone.required' => 'Phone number is required.',
@@ -213,13 +213,7 @@ class RestaurantAuthService
                 'confirmed',
             ],
 
-            'phone' => [
-                'required',
-                'string',
-                'min:7',
-                'max:16',
-                'regex:/^[0-9]{7,16}$/D',
-            ],
+            'phone' => ['required', 'string', new \Modules\Core\Rules\PhoneNumber(false)],
 
             'terms_accepted' => [
                 'required',
@@ -239,13 +233,13 @@ class RestaurantAuthService
 
             'password.required' => 'Password is required.',
             'password.min' => 'Password must be at least 8 characters.',
-            'password.max' => 'Password must not exceed 16 characters.',
+            'password.max' => 'Password must not exceed 12 characters.',
             'password.confirmed' => 'Password confirmation does not match.',
 
             'phone.required' => 'Phone number is required.',
-            'phone.min' => 'Enter a phone number with 7 to 16 digits.',
-            'phone.max' => 'Enter a phone number with 7 to 16 digits.',
-            'phone.regex' => 'Enter a phone number with 7 to 16 digits.',
+            'phone.min' => 'Enter a phone number with exactly 10 digits.',
+            'phone.max' => 'Enter a phone number with exactly 10 digits.',
+            'phone.regex' => 'Enter a phone number with exactly 10 digits.',
 
             'terms_accepted.required' => 'You must accept the terms and conditions.',
             'terms_accepted.accepted' => 'You must accept the terms and conditions.',
@@ -265,7 +259,7 @@ class RestaurantAuthService
             if ($dialCode === '' || strlen('+'.$dialCode.$validated['phone']) > 20) {
                 throw ValidationException::withMessages(['phone' => 'Select a valid country code and keep the full phone number to 20 characters or fewer.']);
             }
-            $validated['phone'] = '+'.$dialCode.$validated['phone'];
+            $validated['phone'] = '+'.$dialCode.preg_replace('/[^0-9]/', '', $validated['phone']);
         }
 
         return DB::transaction(function () use ($validated, $emailVerified, $verificationToken) {
@@ -381,7 +375,8 @@ class RestaurantAuthService
     {
         $validated = validator($credentials, [
             'email' => ['required', 'email'],
-            'password' => ['required','string','min:8', 'max:18'],
+            // Sign-in checks the existing credential; new passwords use StrongPassword.
+            'password' => ['required', 'string'],
         ])->validate();
 
         $email = strtolower(trim($validated['email']));

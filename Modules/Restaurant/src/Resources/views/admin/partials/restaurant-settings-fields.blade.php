@@ -110,6 +110,21 @@
         </div>
     </section>
 
+    <section class="rp-section" aria-labelledby="rp-minimum-quantity-title">
+        <div class="rp-section-intro">
+            <h4 id="rp-minimum-quantity-title">Item quantity limits</h4>
+            <p>Set the maximum customers can order for each item. The minimum is always 1.</p>
+        </div>
+        <div>
+            <label class="form-label" for="restaurant-maximum-item-quantity">Maximum quantity per item</label>
+            <div class="rp-time">
+                <input id="restaurant-maximum-item-quantity" type="number" name="maximum_item_quantity" class="input-field" value="{{ old('maximum_item_quantity', \Modules\Restaurant\Services\RestaurantOrderLimits::maximum($restaurant)) }}" min="100" max="1000000" step="1" required aria-describedby="rp-maximum-quantity-help">
+                <span>units</span>
+            </div>
+            <p class="rp-help" id="rp-maximum-quantity-help">Set a maximum between 100 and 1,000,000. Customers can order from 1 unit. Per-person catering uses the guest count.</p>
+        </div>
+    </section>
+
     <section class="rp-section" aria-labelledby="rp-orders-title">
         <div class="rp-section-intro">
             <h4 id="rp-orders-title">Order management</h4>

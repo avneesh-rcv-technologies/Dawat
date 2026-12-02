@@ -802,7 +802,7 @@
                         <div class="tax-field-wrap" data-tax-entity="business">
                             <label for="tax-ein">Employer Identification Number (EIN) *</label>
                             <div class="tax-input-container">
-                                <input class="tax-control-input" id="tax-ein" name="ein" type="password" maxlength="10" autocomplete="off" inputmode="numeric" placeholder="9 digits (12-3456789)" required>
+                                <input class="tax-control-input" id="tax-ein" name="ein" type="password" maxlength="10" pattern="([0-9]{9}|[0-9]{2}-[0-9]{7})" autocomplete="off" inputmode="numeric" aria-describedby="tax-ein-help" placeholder="9 digits (12-3456789)" required>
                                 <button type="button" class="tax-input-toggle-eye" data-target="tax-ein" title="Toggle visibility">
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -832,7 +832,7 @@
                         <div class="tax-field-wrap tax-input-col-full" data-tax-entity="individual" style="display: none;">
                             <label for="tax-ssn">Social Security Number (SSN) *</label>
                             <div class="tax-input-container">
-                                <input class="tax-control-input" id="tax-ssn" name="ssn" type="password" maxlength="11" pattern="[0-9]{3}-[0-9]{2}-[0-9]{4}" autocomplete="off" inputmode="numeric" placeholder="123-45-6789" required>
+                                <input class="tax-control-input" id="tax-ssn" name="ssn" type="password" maxlength="11" pattern="([0-9]{9}|[0-9]{3}-[0-9]{2}-[0-9]{4})" autocomplete="off" inputmode="numeric" aria-describedby="tax-ssn-help" placeholder="123-45-6789" required>
                                 <button type="button" class="tax-input-toggle-eye" data-target="tax-ssn" title="Toggle visibility">
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -954,7 +954,7 @@
                     </div>
                     <div>
                         <h4 class="tax-info-banner-title">Before you save</h4>
-                        <p class="tax-info-banner-desc">Your legal name and EIN must match. Incorrect details may delay verification or payouts.</p>
+                        <p class="tax-info-banner-desc" id="tax-identifier-notice">Your legal business name and EIN must match your tax records. Incorrect details may delay verification or payouts.</p>
                     </div>
                 </div>
 
@@ -1077,7 +1077,6 @@
         if (!payload.same_mailing_address) {
             required.push(
                 ['mailing_address', payload.mailing_address, 'Please enter the alternate mailing address.'],
-                ['mailing_city', payload.mailing_city, 'Please enter the mailing city.'],
                 ['mailing_state', payload.mailing_state, 'Please enter the mailing state.'],
                 ['mailing_zip_code', payload.mailing_zip_code, 'Please enter the mailing zip or postal code.'],
             );
@@ -1171,23 +1170,28 @@
         select.disabled = !list || !list.length;
     }
 
-    // Toggle Eye on Password Inputs
+    function syncTaxIdentifierVisibility(input, btn) {
+        const visible = input.type !== 'password';
+        const identifier = input.name.toUpperCase();
+        btn.setAttribute('aria-label', `${visible ? 'Hide' : 'Show'} ${identifier}`);
+        btn.setAttribute('aria-pressed', String(visible));
+        btn.title = `${visible ? 'Hide' : 'Show'} ${identifier}`;
+        btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+            ${visible ? '<path d="M3 3l18 18"></path>' : ''}
+        </svg>`;
+    }
+
+    // Only reveal the value being entered; saved identifiers stay masked in API responses.
     document.querySelectorAll('.tax-input-toggle-eye').forEach(btn => {
         const input = document.getElementById(btn.dataset.target);
         if (!input) return;
-        const syncVisibility = () => {
-            const visible = input.type !== 'password';
-            btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                <circle cx="12" cy="12" r="3"></circle>
-                ${visible ? '<path d="M3 3l18 18"></path>' : ''}
-            </svg>`;
-        };
         btn.addEventListener('click', () => {
             input.type = input.type === 'password' ? 'text' : 'password';
-            syncVisibility();
+            syncTaxIdentifierVisibility(input, btn);
         });
-        syncVisibility();
+        syncTaxIdentifierVisibility(input, btn);
     });
 
     // Screen 1: Choice Card selection
@@ -1230,6 +1234,9 @@
         btnText.textContent = type === 'business' ? 'Save business tax details' : 'Save individual tax details';
 
         document.getElementById('tax-tax_type').value = type;
+        document.getElementById('tax-identifier-notice').textContent = type === 'business'
+            ? 'Your legal business name and EIN must match your tax records. Incorrect details may delay verification or payouts.'
+            : 'Your full name and SSN must match your tax records. Incorrect details may delay verification or payouts.';
 
         // Toggle field groups visibility
         document.querySelectorAll('[data-tax-entity]').forEach(group => {
@@ -1276,7 +1283,7 @@
         altMailingBox.style.display = isSame ? 'none' : 'block';
         sameMailingCheckbox.disabled = readOnly;
         altMailingBox.querySelectorAll('input').forEach(input => {
-            input.required = !isSame;
+            input.required = !isSame && input.name !== 'mailing_city';
             input.disabled = isSame || readOnly;
         });
         for (const field of ['address', 'country_id', 'state_id', 'city_id', 'zip_code',
@@ -1332,6 +1339,7 @@
             document.getElementById('tax-doing_business_as').value = data.doing_business_as || '';
             const einInput = document.getElementById('tax-ein');
             einInput.value = data.ein || '';
+            einInput.required = !data.tax_identifier_masked;
             document.getElementById('tax-ein-help').textContent = data.tax_identifier_masked
                 ? `Saved EIN: ${data.tax_identifier_masked}. Leave blank to keep current.`
                 : '9-digit taxpayer identification number.';
@@ -1342,10 +1350,17 @@
             document.getElementById('tax-company_legal_name_ind').value = data.company_legal_name || '';
             const ssnInput = document.getElementById('tax-ssn');
             ssnInput.value = data.ssn || '';
+            ssnInput.required = !data.tax_identifier_masked;
             document.getElementById('tax-ssn-help').textContent = data.tax_identifier_masked
                 ? `Saved SSN: ${data.tax_identifier_masked}. Leave blank to keep current.`
                 : '9-digit Social Security number.';
         }
+
+        document.querySelectorAll('.tax-input-toggle-eye').forEach(btn => {
+            const input = document.getElementById(btn.dataset.target);
+            input.type = 'password';
+            syncTaxIdentifierVisibility(input, btn);
+        });
 
         document.getElementById('tax-address').value = data.address || '';
         document.getElementById('tax-zip_code').value = data.zip_code || '';

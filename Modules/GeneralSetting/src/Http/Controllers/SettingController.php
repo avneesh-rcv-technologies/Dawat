@@ -44,13 +44,27 @@ class SettingController extends Controller
     public function store(Request $request)
     {
         $request->validate([
+            'settings' => ['sometimes', 'array'],
+            'social_links_present' => ['sometimes', 'boolean'],
+            'settings.general\.social_links' => ['sometimes', 'array', 'max:30'],
+            'settings.general\.social_links.*' => ['array:type,url'],
+            'settings.general\.social_links.*.type' => ['required', 'string', 'max:50'],
+            'settings.general\.social_links.*.url' => ['required', 'string', 'url:http,https', 'max:2048'],
             'default_image' => fn_image_validation_rules(),
-            'settings.general\.company\.phone' => ['nullable', 'string', 'max:32'],
-        ], fn_image_validation_messages('default_image'));
+            'settings.general\.company\.phone' => ['nullable', 'string', new \Modules\Core\Rules\PhoneNumber()],
+            'settings.general\.company\.support_email' => ['nullable', 'string', 'email:filter', 'max:254'],
+        ], fn_image_validation_messages('default_image'), [
+            'settings.general.social_links.*.type' => 'social media type',
+            'settings.general.social_links.*.url' => 'social media link',
+        ]);
 
         $settings = $request->input('settings', []);
 
         if (is_array($settings)) {
+            if ($request->boolean('social_links_present') || array_key_exists('general.social_links', $settings)) {
+                // Removing every row must persist an empty list instead of keeping old links.
+                $settings['general.social_links'] = array_values($settings['general.social_links'] ?? []);
+            }
             $settings = app(\Modules\GeneralSetting\Services\CaptchaSettings::class)->prepareForSave($settings);
         }
 
@@ -92,7 +106,7 @@ class SettingController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Settings have been saved successfully.',
-                'redirect_url' => route('settings.configuration')
+                'redirect_url' => route('settings.configuration', $request->query('tab') === 'social' ? ['tab' => 'social'] : [])
             ]);
         } catch (ValidationException $e) {
             throw $e;

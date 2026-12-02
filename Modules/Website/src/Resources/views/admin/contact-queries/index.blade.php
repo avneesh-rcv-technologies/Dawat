@@ -7,7 +7,7 @@
         $breadcrumbs = [
             ['label' => 'Dashboard', 'url' => route('dashboard.index')],
             ['label' => 'Settings', 'url' => route('settings.index')],
-            ['label' => 'Contact Queries', 'url' => ''],
+            ['label' => 'Contact Queries'],
         ];
     @endphp
     <x-breadcrumbs :breadcrumbs="$breadcrumbs" name="Contact Queries" />

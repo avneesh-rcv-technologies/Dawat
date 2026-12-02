@@ -2,6 +2,7 @@
 
 namespace Modules\Blogs\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -19,6 +20,7 @@ class BlogCta extends Model
     ];
 
     protected $casts = [
+        'name' => DecodedText::class,
         'status' => 'boolean',
     ];
 
@@ -26,4 +28,5 @@ class BlogCta extends Model
     {
         return $query->where('status', true);
     }
+
 }

@@ -45,7 +45,7 @@
         <!-- Password Field -->
         <div class="col-span-1">
             <label for="password" class="custom-label">Password</label>
-            <input type="password" name="password" id="password" class="input-field"
+            <input type="password" name="password" minlength="{{ \App\Rules\StrongPassword::MIN_LENGTH }}" maxlength="{{ \App\Rules\StrongPassword::MAX_LENGTH }}" pattern="{{ \App\Rules\StrongPassword::HTML_PATTERN }}" title="{{ \App\Rules\StrongPassword::DESCRIPTION }}" id="password" class="input-field"
                 @empty($user) required @endempty>
 
             @isset($user)

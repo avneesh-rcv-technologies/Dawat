@@ -2,12 +2,17 @@
 
 namespace Modules\FoodManagements\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 
 class FoodFeatureDescription extends Model
 {
+    protected $casts = [
+        'name' => DecodedText::class,
+        'description' => DecodedText::class,
+    ];
+
     protected $table = 'food_feature_descriptions';
 
     public $timestamps = false;
@@ -21,21 +26,9 @@ class FoodFeatureDescription extends Model
         'description',
     ];
 
-       protected function name(): Attribute
-    {
-        return Attribute::make(
-            get: fn($value) => decode_html_entities($value)
-        );
-    }
 
-    protected function description(): Attribute
-    {
-        return Attribute::make(
-            get: fn($value) => decode_html_entities($value)
-        );
-    }
 
-    public function feature()
+public function feature()
     {
         return $this->belongsTo(FoodFeature::class, 'feature_id');
     }
@@ -48,6 +41,4 @@ class FoodFeatureDescription extends Model
     }
 
    
-
-
 }

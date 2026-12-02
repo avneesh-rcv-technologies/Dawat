@@ -11,7 +11,7 @@ class EmailNotificationDatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        NotificationTemplate::firstOrCreate(
+        NotificationTemplate::updateOrCreate(
             ['name' => ContactQueryThankYou::TEMPLATE_NAME, 'locale' => 'en'],
             [
                 'subject' => 'Thank you for contacting Dawat',

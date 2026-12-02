@@ -2,11 +2,19 @@
 
 namespace Modules\Blogs\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class BlogCategory extends Model
 {
+    protected $casts = [
+        'meta_title' => DecodedText::class,
+        'meta_keywords' => DecodedText::class,
+        'name' => DecodedText::class,
+        'meta_description' => DecodedText::class,
+    ];
+
     use HasFactory;
 
     protected $table = 'blog_categories';

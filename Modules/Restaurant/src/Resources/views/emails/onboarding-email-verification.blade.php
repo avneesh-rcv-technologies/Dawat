@@ -40,12 +40,12 @@
                                 <tr><td style="padding:16px 18px;font-size:13px;line-height:23px;color:#e6c8b8;"><strong style="color:#ff9a66;">Keep your code private.</strong><br>Do not share this code with anyone. If you did not request it, you can safely ignore this email.</td></tr>
                             </table>
                         </td></tr>
-                        <tr><td style="padding:24px 28px 0;font-size:13px;line-height:23px;color:#bdbdbd;">Need help? Contact <a href="mailto:{{ $supportEmail }}" style="color:#ff9a66;text-decoration:underline;overflow-wrap:anywhere;">{{ $supportEmail }}</a>.</td></tr>
                         <tr><td style="padding:30px 28px 32px;font-size:14px;line-height:24px;color:#aaaaaa;">See you at the table,<br><strong style="color:#ffffff;font-weight:bold;">The Dawat Team</strong></td></tr>
                     </table>
                 </td></tr>
                 <tr><td align="center" style="padding:28px 16px 0;font-family:Georgia,'Times New Roman',serif;font-size:20px;line-height:28px;color:#d6d6d6;">Good food brings people together.</td></tr>
                 <tr><td align="center" style="padding:12px 16px 0;font-size:12px;line-height:21px;color:#8f8f8f;">You received this email because this address was used to sign up as a Dawat restaurant partner.</td></tr>
+                @include('emailnotification::emails.partials.support-footer')
                 <tr><td align="center" style="padding:12px 16px 0;font-size:11px;line-height:20px;color:#777777;">&copy; {{ $currentYear }} Dawat. All rights reserved.</td></tr>
             </table>
         </td></tr>

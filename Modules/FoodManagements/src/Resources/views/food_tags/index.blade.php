@@ -4,14 +4,12 @@
 
 @section('breadcrumbs')
     @php
-        $title = 'Food Tags';
         $breadcrumbs = [
             ['label' => 'Dashboard', 'url' => route('dashboard.index')],
-            ['label' => $title],
+            ['label' => 'Food Tags'],
         ];
     @endphp
-
-    <x-breadcrumbs :breadcrumbs="$breadcrumbs" :name="$title" />
+    <x-breadcrumbs :breadcrumbs="$breadcrumbs" name="Food Tags" />
 @endsection
 
 @section('content')

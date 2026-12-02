@@ -52,11 +52,31 @@
     };
     document.getElementById('order-confirm-back').addEventListener('click', close);
     dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
+    document.addEventListener('change', event => {
+        if (!event.target.matches('#status-update-form select[name="status"]')) return;
+        event.target.removeAttribute('aria-invalid');
+        event.target.removeAttribute('aria-describedby');
+        const error = document.getElementById('order-status-error');
+        if (error) { error.hidden = true; error.textContent = ''; }
+    });
     document.addEventListener('submit', event => {
         const form = event.target;
         if (form.id !== 'status-update-form') return;
-        if (approvedForm === form) { approvedForm = null; return; }
         const target = form.elements.status.value;
+        if (target === form.dataset.currentStatus) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            const error = document.getElementById('order-status-error');
+            if (error) {
+                error.textContent = 'This order already has the selected status. Please select a different status.';
+                error.hidden = false;
+                form.elements.status.setAttribute('aria-invalid', 'true');
+                form.elements.status.setAttribute('aria-describedby', error.id);
+                form.elements.status.focus();
+            }
+            return;
+        }
+        if (approvedForm === form) { approvedForm = null; return; }
         if (!['C', 'R'].includes(target)) return;
         event.preventDefault();
         event.stopImmediatePropagation();

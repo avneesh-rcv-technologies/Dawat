@@ -23,6 +23,7 @@ class CartItemResource extends JsonResource
         return [
             'id' => $this->id,
             'item_id' => $this->item_id,
+            ...app(\Modules\FoodManagements\Services\AllergenNotice::class)->forItem($this->item instanceof \Modules\FoodManagements\Models\FoodItem ? $this->item : null),
             'item_name' => $snapshot['item_name'] ?? $this->item?->name ?? 'Unavailable item',
             'average_rating' => $this->item ? (float) ($this->item->average_rating ?? 0) : 0.0,
             'rating_count' => $this->item ? (int) ($this->item->rating_count ?? 0) : 0,

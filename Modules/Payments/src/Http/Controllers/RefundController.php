@@ -48,10 +48,10 @@ class RefundController extends Controller
         $refund = $this->access->query($actor)->findOrFail($id);
         $data = $request->validate([
             'refund_amount' => ['required', 'numeric', 'min:0.01', 'max:99999999.99', 'decimal:0,2'],
-            'refund_status' => ['required', Rule::in(Refund::STATUSES)],
+            'refund_status' => ['required', Rule::in(Refund::STATUSES), Rule::notIn([$refund->refund_status])],
             'stripe_refund_id' => ['nullable', 'string', 'max:255'],
             'admin_notes' => ['nullable', 'string', 'max:5000'],
-        ]);
+        ], ['refund_status.not_in' => 'This refund already has the selected status. Please select a different status.']);
         $refund = $this->service->update($refund, $data, $actor);
 
         return redirect()->route('admin.refunds.show', $refund->id)->with('success', 'Refund record updated.');

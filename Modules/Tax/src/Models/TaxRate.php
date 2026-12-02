@@ -2,6 +2,7 @@
 
 namespace Modules\Tax\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Modules\Tax\Enums\TaxType;
 use Modules\Countries\Models\Country;
 use Illuminate\Database\Eloquent\Model;
@@ -23,6 +24,9 @@ class TaxRate extends Model
     ];
 
     protected $casts = [
+        'state' => DecodedText::class,
+        'name' => DecodedText::class,
+        'city' => DecodedText::class,
         'rate_value' => 'decimal:4',
         'is_active' => 'boolean',
         'type' => TaxType::class
@@ -60,7 +64,4 @@ class TaxRate extends Model
             ? $this->rate_value . '%'
             : format_currency($this->rate_value);
     }
-
-
- 
 }

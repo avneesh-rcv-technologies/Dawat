@@ -2,6 +2,7 @@
 
 namespace Modules\MobileConfiguration\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
@@ -20,6 +21,8 @@ class MobileHomepageLayout extends Model
     ];
 
     protected $casts = [
+        'description' => DecodedText::class,
+        'name' => DecodedText::class,
         'layout_config' => 'array',
         'is_default' => 'boolean',
         'status' => 'boolean',

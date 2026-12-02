@@ -5,16 +5,17 @@ namespace Modules\WebPushNotification\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Modules\WebPushNotification\DataView\Template;
-use Modules\WebPushNotification\Models\NotificationTemplate;
 use Modules\WebPushNotification\Http\Requests\TemplateRequest;
+use Modules\WebPushNotification\Models\NotificationTemplate;
 
 class TemplateController extends Controller
 {
     public function index(Request $request)
     {
-         $lists = fn_datagrid(Template::class)->process();
+        $lists = fn_datagrid(Template::class)->process();
+        $summary = NotificationTemplate::query()->selectRaw('COUNT(*) AS total, COALESCE(SUM(is_active = 1), 0) AS active, COALESCE(SUM(is_active = 0), 0) AS inactive')->first();
 
-        return view('webpushnotification::templates.index', compact('lists'));
+        return view('webpushnotification::templates.index', compact('lists', 'summary'));
     }
 
     public function create()
@@ -26,7 +27,8 @@ class TemplateController extends Controller
     {
         try {
             $data = $request->validated();
-            if (!empty($data['variables']) && is_string($data['variables'])) {
+            $data['body'] = $data['body'] ?? '';
+            if (! empty($data['variables']) && is_string($data['variables'])) {
                 $data['variables'] = json_decode($data['variables'], true);
             }
             $data['is_active'] = $request->input('is_active', 1);
@@ -39,7 +41,7 @@ class TemplateController extends Controller
             ]);
         } catch (\Throwable $e) {
             return response()->json([
-                'errors' => 'Something went wrong. Please try again. ' . $e->getMessage()
+                'errors' => 'Something went wrong. Please try again. '.$e->getMessage(),
             ]);
         }
     }
@@ -48,10 +50,11 @@ class TemplateController extends Controller
     {
         try {
             $template = NotificationTemplate::findOrFail($id);
+
             return view('webpushnotification::templates.form', compact('template'));
         } catch (\Throwable $e) {
             return response()->json([
-                'errors' => 'Something went wrong. Please try again. ' . $e->getMessage()
+                'errors' => 'Something went wrong. Please try again. '.$e->getMessage(),
             ]);
         }
     }
@@ -61,9 +64,10 @@ class TemplateController extends Controller
         try {
             $template = NotificationTemplate::findOrFail($id);
             $data = $request->validated();
-            if (!empty($data['variables']) && is_string($data['variables'])) {
+            $data['body'] = $data['body'] ?? '';
+            if (! empty($data['variables']) && is_string($data['variables'])) {
                 $data['variables'] = json_decode($data['variables'], true);
-                }
+            }
             $data['is_active'] = $request->input('is_active', 1);
             $template->update($data);
 
@@ -74,7 +78,7 @@ class TemplateController extends Controller
             ]);
         } catch (\Throwable $e) {
             return response()->json([
-                'errors' => 'Something went wrong. Please try again. ' . $e->getMessage()
+                'errors' => 'Something went wrong. Please try again. '.$e->getMessage(),
             ]);
         }
     }
@@ -83,6 +87,7 @@ class TemplateController extends Controller
     {
         try {
             NotificationTemplate::destroy($id);
+
             return response()->json([
                 'success' => true,
                 'message' => 'Template Deleted Successfully',
@@ -90,7 +95,7 @@ class TemplateController extends Controller
             ]);
         } catch (\Throwable $e) {
             return response()->json([
-                'errors' => 'Unable to delete ' . $e->getMessage()
+                'errors' => 'Unable to delete '.$e->getMessage(),
             ]);
         }
     }

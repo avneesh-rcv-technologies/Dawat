@@ -27,7 +27,7 @@ class FoodItemService
 
     public function create(Request $request, array $data): FoodItem
     {
-        return DB::transaction(function () use ($request, $data) {
+        return app(FoodItemHistoryService::class)->track(null, $request, function () use ($request, $data) {
             $data = $this->checkDietaryCertificates($data);
             [$attributes, $servingOptions, $categoryId] = $this->generalAttributes($data);
             $attributes['slug'] = $this->generateUniqueSlug($attributes['name']);
@@ -55,7 +55,7 @@ class FoodItemService
 
     public function update(int $id, Request $request, array $data): FoodItem
     {
-        return DB::transaction(function () use ($id, $request, $data) {
+        return app(FoodItemHistoryService::class)->track($id, $request, function () use ($id, $request, $data) {
             $data = $this->checkDietaryCertificates($data, $this->getById($id));
             [$attributes, $servingOptions, $categoryId] = $this->generalAttributes($data);
             if (isset($attributes['name'])) {
@@ -245,6 +245,11 @@ class FoodItemService
     /**
      * Get food items by category with filters and pagination
      */
+    public function getFoodItems(array $filters = [], int $perPage = 20, int $page = 1): array
+    {
+        return $this->repository->getFoodItems($filters, $perPage, $page);
+    }
+
     public function getFoodItemsByCategory(int $categoryId, array $filters = [], int $perPage = 20, int $page = 1)
     {
         return $this->repository->getFoodItemsByCategory($categoryId, $filters, $perPage, $page);
@@ -264,7 +269,7 @@ class FoodItemService
     public function getFoodItemWithDetails(int $itemId)
     {
         $item = $this->repository->findById($itemId);
-        $item->loadMissing(FoodItemFeatureData::RELATIONS);
+        $item->loadMissing(AllergenNotice::RELATIONS);
         $taxCalculation = $item->getTaxCalculation();
 
         return [
@@ -277,6 +282,7 @@ class FoodItemService
             'rating_count' => (int) ($item->rating_count ?? 0),
             'dietary_label_ids' => $item->dietary_label_ids ?? [],
             'features' => FoodItemFeatureData::forItem($item, public: true),
+            ...app(AllergenNotice::class)->forItem($item),
             'tax_percentage' => $item->tax_percentage,
             'serving_options' => $item->servingOptions->map(function ($option) {
                 $basePrice = (float) ($option->price ?? 0);

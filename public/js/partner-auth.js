@@ -47,7 +47,7 @@
             text = 'Enter a valid email address.';
         } else if (mode === 'reset' && input.name === 'password') {
             const value = input.value;
-            if (value.length < 8 || value.length > 16) text = 'Use a password with 8 to 16 characters.';
+            if (Array.from(value).length < 8 || Array.from(value).length > 12) text = 'Use a password with 8 to 12 characters.';
             else if (!/[A-Z]/.test(value) || !/[a-z]/.test(value) || !/[0-9]/.test(value) || !/[^a-zA-Z0-9\s]/.test(value)) {
                 text = 'Include an uppercase letter, a lowercase letter, a number and a special character.';
             }

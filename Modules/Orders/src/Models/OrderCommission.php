@@ -2,6 +2,7 @@
 
 namespace Modules\Orders\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Acl\Models\Admin;
 use Modules\Orders\Support\CommissionRefundAmounts;
@@ -36,7 +37,9 @@ class OrderCommission extends Model
         'currency', 'status', 'admin_notes', 'processed_by', 'processed_at', 'calculated_at',
         'refunded_amount', 'commission_reversed_amount', 'restaurant_refund_deduction', 'final_payable_amount', 'paid_amount'];
 
-    protected $casts = ['policy_snapshot' => 'array', 'order_amount' => 'decimal:2',
+    protected $casts = [
+        'admin_notes' => DecodedText::class,
+        'policy_snapshot' => 'array', 'order_amount' => 'decimal:2',
         'commission_percentage' => 'decimal:2', 'platform_commission_amount' => 'decimal:2',
         'restaurant_amount' => 'decimal:2', 'calculated_at' => 'datetime', 'processed_at' => 'datetime',
         'refunded_amount' => 'decimal:2', 'commission_reversed_amount' => 'decimal:2',
@@ -76,4 +79,5 @@ class OrderCommission extends Model
     {
         return $this->hasMany(OrderCommissionStatusHistory::class)->orderBy('id');
     }
+
 }

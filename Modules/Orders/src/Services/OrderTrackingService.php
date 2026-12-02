@@ -25,6 +25,7 @@ class OrderTrackingService
             'is_pickup_order' => $location['is_pickup_order'],
             'order_type' => $order->order_type,
             'payment_status' => $order->payment_status,
+            'status_history' => app(OrderPresentationService::class)->statusHistory($order),
             'current_status' => [
                 'code' => $currentStatus?->status_code ?? $order->status,
                 'name' => $currentStatus?->name ?? $order->formatted_status,

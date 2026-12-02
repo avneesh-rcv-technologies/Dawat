@@ -3,13 +3,13 @@
 @section('title', 'KYC Requests')
 
 @section('breadcrumbs')
-@php
-    $breadcrumbs = [
-        ['label' => 'Dashboard', 'url' => route('dashboard.index')],
-        ['label' => 'KYC Requests'],
-    ];
-@endphp
-<x-breadcrumbs :breadcrumbs="$breadcrumbs" :name="'KYC Requests'" />
+    @php
+        $breadcrumbs = [
+            ['label' => 'Dashboard', 'url' => route('dashboard.index')],
+            ['label' => 'KYC Requests'],
+        ];
+    @endphp
+    <x-breadcrumbs :breadcrumbs="$breadcrumbs" name="KYC Requests" />
 @endsection
 
 @section('content')

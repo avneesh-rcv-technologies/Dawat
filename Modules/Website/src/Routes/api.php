@@ -15,7 +15,9 @@ use Modules\Website\Http\Controllers\Api\HomeController;
 */
 
 Route::prefix('api/website')->name('api.website.')->group(function () {
+    Route::post('password-suggestion', \Modules\Website\Http\Controllers\Api\PasswordSuggestionController::class)
+        ->middleware('throttle:30,1')->name('password-suggestion');
     Route::get('/', [HomeController::class, 'index'])->name('home');
 });
 
-// Api\HomeController will be generated automatically by the module generator 
+// Api\HomeController will be generated automatically by the module generator

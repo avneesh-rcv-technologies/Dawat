@@ -39,6 +39,7 @@ class CartOrderSnapshotService
             'is_tax_inclusive' => $cart->is_tax_inclusive,
             'tax_breakdown' => $cart->tax_breakdown, 'discount_breakdown' => $cart->discount_breakdown,
             'delivery_policy_snapshot' => [
+                'minimum_advance_notice_hours' => (int) ($restaurant->minimum_advance_notice_hours ?? \Modules\Restaurant\Services\RestaurantDeliveryPolicy::DEFAULT_MINIMUM_ADVANCE_NOTICE_HOURS),
                 'delivery_radius_miles' => $restaurant->delivery_radius_miles,
                 'delivery_cost_per_mile' => $restaurant->delivery_cost_per_mile,
                 'free_delivery_enabled' => (bool) $restaurant->free_delivery_enabled,

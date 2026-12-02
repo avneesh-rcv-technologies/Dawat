@@ -56,8 +56,8 @@
             (value.length < 2 || value.length > 150 || !/\p{L}/u.test(value))) {
             message = 'Enter a restaurant name with 2 to 150 characters, including at least one letter.';
         } else if (input.name === 'phone' &&
-            !/^[0-9]{7,16}$/.test(value)) {
-            message = 'Enter a phone number with 7 to 16 digits.';
+            !/^[0-9]{10}$/.test(value)) {
+            message = 'Enter a phone number with exactly 10 digits.';
         } else if (input.name === 'phone' && phoneCountry.value &&
             value.length + (phoneCountries.find(item => String(item.id) === phoneCountry.value)?.dialCode.length || 0) + 1 > 20) {
             message = 'Keep the phone number and country code to 20 characters or fewer.';

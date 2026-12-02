@@ -59,6 +59,10 @@ class FoodItemController extends Controller
 
         // Filter categories by restaurant ownership
         $currentAdmin = auth('admin')->user();
+        if ($item) {
+            $scopedRestaurant = app(\Modules\Restaurant\Services\RestaurantDataScope::class)->restaurantId($currentAdmin);
+            abort_if($scopedRestaurant !== null && (int) $item->restaurant_id !== $scopedRestaurant, 403);
+        }
 
         $categories = FoodCategory::active()->with('parent');
 
@@ -90,9 +94,10 @@ class FoodItemController extends Controller
         $featureGroups = app(\Modules\FoodManagements\Services\FoodFeatureService::class)
             ->itemFeatureSections($certificateRestaurantId ? (int) $certificateRestaurantId : null);
         $labelEligibility = app(\Modules\DietaryManagment\Services\LabelCertificateEligibility::class)->forRestaurant($certificateRestaurantId ? (int) $certificateRestaurantId : null);
+        $foodItemLogs = $item ? app(\Modules\FoodManagements\Services\FoodItemHistoryService::class)->listing($item, $request) : null;
 
         return view('foodmanagements::food_items.create', compact(
-            'foodItemId', 'certificateRestaurantId', 'labelEligibility',
+            'foodItemId', 'certificateRestaurantId', 'labelEligibility', 'foodItemLogs',
             'item',
             'categories',
             'tags',
@@ -153,18 +158,20 @@ class FoodItemController extends Controller
 
     public function updateCategories(Request $request, int $foodItemId)
     {
-        $request->validate([
-            'categories' => 'nullable|array',
-            'categories.*' => 'exists:food_categories,id',
-        ]);
+        return app(\Modules\FoodManagements\Services\FoodItemHistoryService::class)->track($foodItemId, $request, function () use ($request, $foodItemId) {
+            $request->validate([
+                'categories' => 'nullable|array',
+                'categories.*' => 'exists:food_categories,id',
+            ]);
 
-        $foodItem = $this->service->getById($foodItemId);
-        $foodItem->categories()->sync($request->categories ?? []);
-        CacheService::forgetFoodItem($foodItemId);
-        return back()->with([
-            'success' => 'Categories updated successfully',
-            'tab' => 'tags'
-        ]);
+            $foodItem = $this->service->getById($foodItemId);
+            $foodItem->categories()->sync($request->categories ?? []);
+            CacheService::forgetFoodItem($foodItemId);
+            return back()->with([
+                'success' => 'Categories updated successfully',
+                'tab' => 'tags'
+            ]);
+        });
     }
 
 
@@ -173,105 +180,115 @@ class FoodItemController extends Controller
 
     public function updateTags(Request $request, int $foodItemId)
     {
-        $request->validate([
-            'tags' => 'nullable|array',
-            'tags.*' => 'exists:food_tags,id',
-        ]);
+        return app(\Modules\FoodManagements\Services\FoodItemHistoryService::class)->track($foodItemId, $request, function () use ($request, $foodItemId) {
+            $request->validate([
+                'tags' => 'nullable|array',
+                'tags.*' => 'exists:food_tags,id',
+            ]);
 
-        $foodItem = $this->service->getById($foodItemId);
-        $foodItem->tags()->sync($request->tags ?? []);
-        CacheService::forgetFoodItem($foodItemId);
+            $foodItem = $this->service->getById($foodItemId);
+            $foodItem->tags()->sync($request->tags ?? []);
+            CacheService::forgetFoodItem($foodItemId);
 
-        return back()->with([
-            'success' => 'Tags updated successfully',
-            'tab' => 'options'
-        ]);
+            return back()->with([
+                'success' => 'Tags updated successfully',
+                'tab' => 'options'
+            ]);
+        });
     }
 
     /* ================= OPTIONS ================= */
 
     public function updateOptions(Request $request, int $foodItemId)
     {
-        $request->validate([
-            'option_groups' => 'nullable|array',
-            'option_groups.*' => 'exists:food_option_groups,id',
-        ]);
+        return app(\Modules\FoodManagements\Services\FoodItemHistoryService::class)->track($foodItemId, $request, function () use ($request, $foodItemId) {
+            $request->validate([
+                'option_groups' => 'nullable|array',
+                'option_groups.*' => 'exists:food_option_groups,id',
+            ]);
 
-        $foodItem = $this->service->getById($foodItemId);
-        $foodItem->optionGroups()->sync($request->option_groups ?? []);
-        CacheService::forgetFoodItem($foodItemId);
-        return back()->with([
-            'success' => 'Options updated successfully',
-            'tab' => 'option_prices'
-        ]);
+            $foodItem = $this->service->getById($foodItemId);
+            $foodItem->optionGroups()->sync($request->option_groups ?? []);
+            CacheService::forgetFoodItem($foodItemId);
+            return back()->with([
+                'success' => 'Options updated successfully',
+                'tab' => 'option_prices'
+            ]);
+        });
     }
 
     /* ================= OPTION PRICES ================= */
 
     public function updateOptionPrices(Request $request, int $foodItemId)
     {
-        $request->validate([
-            'option_prices' => 'nullable|array',
-            'option_prices.*' => 'numeric|min:0',
-        ]);
+        return app(\Modules\FoodManagements\Services\FoodItemHistoryService::class)->track($foodItemId, $request, function () use ($request, $foodItemId) {
+            $request->validate([
+                'option_prices' => 'nullable|array',
+                'option_prices.*' => 'numeric|min:0',
+            ]);
 
-        $foodItem = $this->service->getById($foodItemId);
+            $foodItem = $this->service->getById($foodItemId);
 
 
-        if ($request->option_prices) {
-            foreach ($request->option_prices as $optionId => $price) {
-                $foodItem->setOptionPrice($optionId, $price);
+            if ($request->option_prices) {
+                foreach ($request->option_prices as $optionId => $price) {
+                    $foodItem->setOptionPrice($optionId, $price);
+                }
             }
-        }
-        CacheService::forgetFoodItem($foodItemId);
-        return back()->with([
-            'success' => 'Option prices updated successfully',
-            'tab' => 'images'
-        ]);
+            CacheService::forgetFoodItem($foodItemId);
+            return back()->with([
+                'success' => 'Option prices updated successfully',
+                'tab' => 'images'
+            ]);
+        });
     }
 
     /* ================= FEATURES ================= */
 
     public function updateFeatures(Request $request, int $foodItemId)
     {
-        $this->service->getById($foodItemId);
-        $this->service->syncFeatures($foodItemId, (array) $request->input('features', []));
-        CacheService::forgetFoodItem($foodItemId);
+        return app(\Modules\FoodManagements\Services\FoodItemHistoryService::class)->track($foodItemId, $request, function () use ($request, $foodItemId) {
+            $this->service->getById($foodItemId);
+            $this->service->syncFeatures($foodItemId, (array) $request->input('features', []));
+            CacheService::forgetFoodItem($foodItemId);
 
 
-        return back()->with([
-            'success' => 'Features updated successfully',
-            'tab' => 'images',
-        ]);
+            return back()->with([
+                'success' => 'Features updated successfully',
+                'tab' => 'images',
+            ]);
+        });
     }
 
     /* ================= IMAGES ================= */
 
     public function updateImages(Request $request, int $foodItemId)
     {
-        $request->validate([
-            'food_image' => ['nullable', 'array', 'list', 'max:'.FoodImageUploadPolicy::MAX_IMAGES],
-            'food_image.*' => FoodImageUploadPolicy::fileRules(),
-        ], FoodImageUploadPolicy::messages('food_image'));
+        return app(\Modules\FoodManagements\Services\FoodItemHistoryService::class)->track($foodItemId, $request, function () use ($request, $foodItemId) {
+            $request->validate([
+                'food_image' => ['nullable', 'array', 'list', 'max:'.FoodImageUploadPolicy::MAX_IMAGES],
+                'food_image.*' => FoodImageUploadPolicy::fileRules(),
+            ], FoodImageUploadPolicy::messages('food_image'));
 
-        $foodItem = $this->service->getById($foodItemId);
-        if ($request->hasFile('food_image')) {
-            $this->service->appendImages($foodItem, $request->file('food_image'));
-        }
+            $foodItem = $this->service->getById($foodItemId);
+            if ($request->hasFile('food_image')) {
+                $this->service->appendImages($foodItem, $request->file('food_image'));
+            }
 
-        // Check if we should redirect back to restaurant page
-        $returnUrl = session('food_item_return_url');
+            // Check if we should redirect back to restaurant page
+            $returnUrl = session('food_item_return_url');
 
-        if ($returnUrl) {
-            // Clear session after use
-            session()->forget(['food_item_return_url', 'food_item_restaurant_id']);
-            return redirect($returnUrl)
-                ->with('success', 'Food item saved successfully');
-        }
+            if ($returnUrl) {
+                // Clear session after use
+                session()->forget(['food_item_return_url', 'food_item_restaurant_id']);
+                return redirect($returnUrl)
+                    ->with('success', 'Food item saved successfully');
+            }
 
-        return redirect()
-            ->route('admin.foodmanagements.food-items.index')
-            ->with('success', 'Food item created successfully');
+            return redirect()
+                ->route('admin.foodmanagements.food-items.index')
+                ->with('success', 'Food item created successfully');
+        });
     }
 
     // public function show(int $id)

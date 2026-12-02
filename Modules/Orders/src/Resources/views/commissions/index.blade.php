@@ -1,7 +1,13 @@
 @extends('backend::layouts.app')
 @section('title', 'Payouts')
 @section('breadcrumbs')
-    <x-breadcrumbs :breadcrumbs="[['label' => 'Dashboard', 'url' => route('dashboard.index')], ['label' => 'Payouts', 'url' => null]]" name="Payouts" />
+    @php
+        $breadcrumbs = [
+            ['label' => 'Dashboard', 'url' => route('dashboard.index')],
+            ['label' => 'Payouts'],
+        ];
+    @endphp
+    <x-breadcrumbs :breadcrumbs="$breadcrumbs" name="Payouts" />
 @endsection
 @section('content')
     <p class="mb-6 text-sm text-gray-500">Commission and restaurant share for paid orders, using each restaurant’s accepted rate.</p>

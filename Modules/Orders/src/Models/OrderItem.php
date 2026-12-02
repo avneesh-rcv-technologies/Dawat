@@ -2,6 +2,7 @@
 
 namespace Modules\Orders\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Modules\Orders\Models\Order;
 use Modules\FoodManagements\Models\FoodItem;
 use Illuminate\Database\Eloquent\Model;
@@ -14,6 +15,7 @@ class OrderItem extends Model
     protected $table = 'order_items';
 
     protected $fillable = [
+        'allergen_snapshot',
         'serving_option_id', 'serve_type', 'serving_name', 'guest_count', 'selected_option_snapshot',
         'tax_amount', 'discount_amount', 'final_price', 'is_tax_inclusive', 'tax_breakdown',
         'delivery_fee', 'estimated_delivery_minutes', 'estimated_delivery_at',
@@ -31,6 +33,10 @@ class OrderItem extends Model
     ];
 
     protected $casts = [
+        'serving_name' => DecodedText::class,
+        'item_name' => DecodedText::class,
+        'special_instructions' => DecodedText::class,
+        'allergen_snapshot' => 'array',
         'serving_option_id' => 'integer', 'guest_count' => 'integer', 'selected_option_snapshot' => 'array',
         'tax_amount' => 'decimal:2', 'discount_amount' => 'decimal:2', 'final_price' => 'decimal:2',
         'is_tax_inclusive' => 'boolean', 'tax_breakdown' => 'array', 'delivery_fee' => 'decimal:2',

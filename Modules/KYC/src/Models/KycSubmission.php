@@ -2,6 +2,7 @@
 
 namespace Modules\KYC\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -21,6 +22,7 @@ class KycSubmission extends Model
     ];
 
     protected $casts = [
+        'rejection_reason' => DecodedText::class,
         'reviewed_at' => 'datetime',
     ];
 
@@ -187,4 +189,5 @@ class KycSubmission extends Model
     {
         return \Modules\KYC\Database\Factories\KycSubmissionFactory::new();
     }
+
 }

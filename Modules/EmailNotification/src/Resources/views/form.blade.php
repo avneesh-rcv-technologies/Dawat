@@ -43,7 +43,7 @@
         <!-- Content Field -->
         <div class="mb-2">
             <label for="content" class="custom-label">Content</label>
-            <textarea name="content" id="content" editor="true" data-editor-mode="email" data-height="800" class="input-field"
+            <textarea name="content" id="content" editor="true" data-editor-mode="email" data-email-support-footer="{{ \Modules\EmailNotification\Support\SupportContact::footer() }}" data-height="800" class="input-field"
                 rows="24">{{ old('content', $template->content ?? '') }}</textarea>
 
         </div>

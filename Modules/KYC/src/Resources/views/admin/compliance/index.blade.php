@@ -3,13 +3,13 @@
 @section('title', 'Compliance Records')
 
 @section('breadcrumbs')
-@php
-    $breadcrumbs = [
-        ['label' => 'Dashboard', 'url' => route('dashboard.index')],
-        ['label' => 'Compliance Records'],
-    ];
-@endphp
-<x-breadcrumbs :breadcrumbs="$breadcrumbs" :name="'Compliance Records'" />
+    @php
+        $breadcrumbs = [
+            ['label' => 'Dashboard', 'url' => route('dashboard.index')],
+            ['label' => 'Compliance Records'],
+        ];
+    @endphp
+    <x-breadcrumbs :breadcrumbs="$breadcrumbs" name="Compliance Records" />
 @endsection
 
 @section('content')

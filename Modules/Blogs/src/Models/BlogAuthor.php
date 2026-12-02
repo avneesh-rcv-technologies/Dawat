@@ -2,6 +2,7 @@
 
 namespace Modules\Blogs\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -29,6 +30,8 @@ class BlogAuthor extends Model
     ];
 
     protected $casts = [
+        'designation' => DecodedText::class,
+        'name' => DecodedText::class,
         'status' => 'boolean',
     ];
 

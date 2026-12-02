@@ -21,6 +21,11 @@ class RestaurantOrderPolicy
             return 'This status transition is not available for this order.';
         }
 
+        if ($error = app(\Modules\Orders\Services\OrderFulfillmentSchedule::class)
+            ->completionError($order->preferred_delivery_date, $order->order_type, $target)) {
+            return $error;
+        }
+
         $paid = $this->transactionTotal($order, 'payment');
         $refunded = $this->transactionTotal($order, 'refund');
         if ($target === Order::STATUS_REFUNDED) {

@@ -21,19 +21,19 @@ class RefundController extends Controller
         $filters = $request->validate([
             'status' => ['nullable', Rule::in(Refund::STATUSES)],
             'order_id' => ['nullable', 'integer', 'min:1'],
-            'order_number' => ['nullable', 'string', 'max:100'],
-            'refund_number' => ['nullable', 'string', 'max:100'],
+            'search' => ['nullable', 'string', 'max:100'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
             'page' => ['sometimes', 'integer', 'min:1'],
         ]);
-        $orderNumber = trim($filters['order_number'] ?? '');
-        $refundNumber = trim($filters['refund_number'] ?? '');
+        $search = trim($filters['search'] ?? '');
         $refunds = $this->access->query($actor)->with(['order.commission', 'payment', 'transaction'])
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('refund_status', $status))
             ->when($filters['order_id'] ?? null, fn ($q, $id) => $q->where('order_id', $id))
-            ->when($orderNumber !== '', fn ($q) => $q->whereHas('order', fn ($orders) => $orders
-                ->where('order_number', 'like', '%'.addcslashes($orderNumber, '%_\\').'%')))
-            ->when($refundNumber !== '', fn ($q) => $q->where('refund_number', 'like', '%'.addcslashes($refundNumber, '%_\\').'%'))
+            ->when($search !== '', function ($query) use ($search) {
+                $pattern = '%'.addcslashes($search, '%_\\').'%';
+                $query->where(fn ($matches) => $matches->where('refund_number', 'like', $pattern)
+                    ->orWhereHas('order', fn ($orders) => $orders->where('order_number', 'like', $pattern)));
+            })
             ->latest('id')->paginate($filters['per_page'] ?? 20)->withQueryString();
         $refunds->through(fn (Refund $refund) => $refund->managementData());
 
@@ -63,11 +63,11 @@ class RefundController extends Controller
         $actor = $this->access->actor($request, true);
         $refund = $this->access->query($actor)->findOrFail($id);
         $data = $request->validate([
-            'refund_status' => $statusRequired ? ['required', Rule::in(Refund::STATUSES)] : ['sometimes', 'required', Rule::in(Refund::STATUSES)],
+            'refund_status' => [...($statusRequired ? ['required'] : ['sometimes', 'required']), Rule::in(Refund::STATUSES), Rule::notIn([$refund->refund_status])],
             'refund_amount' => ['sometimes', 'required', 'numeric', 'min:0.01', 'max:99999999.99', 'decimal:0,2'],
             'stripe_refund_id' => ['sometimes', 'nullable', 'string', 'max:255'],
             'admin_notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
-        ]);
+        ], ['refund_status.not_in' => 'This refund already has the selected status. Please select a different status.']);
         if ($data === []) {
             throw ValidationException::withMessages([
                 'refund_status' => 'Provide at least one refund field to update.',

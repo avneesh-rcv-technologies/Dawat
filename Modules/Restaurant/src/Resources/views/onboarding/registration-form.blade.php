@@ -612,10 +612,11 @@
                             </label>
                             <input type="text"
                                    id="reg-phone"
+                                   pattern="{{ \Modules\Core\Rules\PhoneNumber::HTML_PATTERN }}" title="Enter a phone number with exactly 10 digits."
                                    name="phone"
                                    class="reg-control-input"
                                    value="{{ old('phone', $correctionRestaurant->phone) }}"
-                                   placeholder="+1 (718) 555-0142"
+                                   placeholder="718-555-0142"
                                    maxlength="20"
                                    @required($stepEditable)
                                    @disabled(!$stepEditable)>
@@ -794,7 +795,11 @@
                     </div>
 
                     <!-- Need a hand? Support Card -->
-                    <a href="mailto:support@dawat.com?subject={{ rawurlencode('Restaurant Registration Assistance') }}" class="reg-support-card-link">
+                    @php
+                        $onboardingSupportEmail = \Modules\EmailNotification\Support\SupportContact::email();
+                    @endphp
+                    @if($onboardingSupportEmail !== '')
+                    <a href="mailto:{{ $onboardingSupportEmail }}?subject={{ rawurlencode('Restaurant Registration Assistance') }}" class="reg-support-card-link">
                         <div class="reg-support-left">
                             <div aria-hidden="true">
                                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F97316" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -803,8 +808,8 @@
                                 </svg>
                             </div>
                             <div>
-                                <h4 class="reg-support-title">Need a help?</h4>
-                                <p class="reg-support-sub">Chat with our partner support team.</p>
+                                <h4 class="reg-support-title">Need help?</h4>
+                                <p class="reg-support-sub">Email our partner support team.</p>
                             </div>
                         </div>
                         <div aria-hidden="true">
@@ -814,6 +819,7 @@
                             </svg>
                         </div>
                     </a>
+                    @endif
                 </div>
             </div>
 

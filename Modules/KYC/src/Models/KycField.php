@@ -2,6 +2,7 @@
 
 namespace Modules\KYC\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -20,6 +21,7 @@ class KycField extends Model
     ];
 
     protected $casts = [
+        'field_name' => DecodedText::class,
         'is_required'      => 'boolean',
         'options'          => 'array',
         'order_index'      => 'integer',
@@ -211,4 +213,5 @@ class KycField extends Model
 
         return $messages;
     }
+
 }

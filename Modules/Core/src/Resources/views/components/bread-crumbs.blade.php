@@ -5,6 +5,13 @@
     if ($hasBreadcrumbs) {
         $lastCrumb = end($breadcrumbs);
     }
+
+    // Match the page's horizontal layout rather than giving every title a fixed inset.
+    $contentClasses = preg_split('/\s+/', trim($__env->yieldContent('content-class', 'space-y-6 px-6 md:px-28 py-6')));
+    $headingClasses = implode(' ', array_filter($contentClasses, function ($class) {
+        return preg_match('/^(?:(?:sm|md|lg|xl|2xl):)*(?:p(?:x|l|r|s|e)?-|max-w-|w-|mx-|container$)/', $class)
+            || preg_match('/^[a-z][a-z0-9-]*-content$/', $class);
+    }));
 @endphp
 
 @if($hasBreadcrumbs)
@@ -23,19 +30,19 @@
         </ol>
     </nav>
 
-    <div class="pt-3 pb-4 px-6 md:px-28">
-        <h1 class="text-2xl font-bold text-[#111111]">{{ $name ?? ($lastCrumb['label'] ?? '') }}</h1>
+    <div class="backend-page-heading min-w-0 {{ $headingClasses }}" style="padding-top: 0.75rem; padding-bottom: 1rem;">
+        <h1 class="text-2xl font-bold text-[#111111] break-words">{{ $name ?? ($lastCrumb['label'] ?? '') }}</h1>
     </div>
 
 @else
-    <div class="flex items-center pt-8 pb-4 py-28 ">
+    <div class="backend-page-heading flex items-center gap-3 min-w-0 {{ $headingClasses }}" style="padding-top: 0.75rem; padding-bottom: 1rem;">
         @if(!empty($route))
             <a href="{{$route}}" class="mr-4 text-gray-600 transition-colors hover:text-[#FF6210]">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                 </svg>
-            </a>&nbsp;&nbsp;&nbsp;
+            </a>
         @endif
-        <h1 class="text-2xl font-bold text-gray-800 px-28">{{$name}}</h1>
+        <h1 class="text-2xl font-bold text-gray-800 break-words">{{$name}}</h1>
     </div>
 @endif

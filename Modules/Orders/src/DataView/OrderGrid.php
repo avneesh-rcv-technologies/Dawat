@@ -6,6 +6,7 @@ use Modules\DataView\DataGrid;
 use Illuminate\Support\Facades\DB;
 use Modules\Payments\Enums\PaymentStatus;
 use Modules\Orders\Models\Order;
+use Modules\Restaurant\Models\Restaurant;
 
 class OrderGrid extends DataGrid
 {
@@ -56,6 +57,10 @@ class OrderGrid extends DataGrid
     public function prepareQueryBuilder()
     {
         $query = DB::table('orders')
+            ->leftJoin('restaurants', function ($join) {
+                $join->on('orders.vendor_id', '=', 'restaurants.id')
+                    ->where('orders.vendor_type', '=', Restaurant::class);
+            })
             ->leftJoin('customers', function ($join) {
                 $join->on('orders.customer_id', '=', 'customers.id')
                     ->where('orders.customer_type', '=', 'Modules\\Acl\\Models\\Customer');
@@ -67,9 +72,11 @@ class OrderGrid extends DataGrid
             ->leftJoin('payment_methods', 'payment_methods.code', '=', 'orders.payment_method')
             // Also join with payment_configuration by ID since orders.payment_method stores ID
             ->leftJoin('payment_configurations', 'payment_configurations.id', '=', 'orders.payment_method')
+            ->leftJoin('payment_methods as configured_payment_method', 'configured_payment_method.id', '=', 'payment_configurations.payment_method_id')
             ->select(
                 'orders.id',
                 'orders.order_number',
+                'restaurants.name as restaurant_name',
                 'orders.order_type',
                 'orders.customer_id',
                 'orders.customer_type',
@@ -79,13 +86,21 @@ class OrderGrid extends DataGrid
                 'orders.delivery_fee',
                 'orders.total',
                 'orders.payment_method',
-                DB::raw('COALESCE(payment_configurations.merchant_name, payment_methods.name) as payment_method_name'),
+                'payment_configurations.id as payment_configuration_id',
+                'payment_configurations.is_active as payment_configuration_active',
+                DB::raw("COALESCE(NULLIF(payment_configurations.merchant_name, ''), configured_payment_method.name) as payment_method_name"),
                 'orders.payment_status',
                 'orders.currency',
                 'orders.created_at as created_at',
                 'customers.name as customer_name',
                 'users.name as user_name',
                 DB::raw('COALESCE(customers.name, users.name) as customer_display_name')
+            )
+            ->selectSub(
+                DB::table('order_items')
+                    ->selectRaw('JSON_ARRAYAGG(item_name)')
+                    ->whereColumn('order_items.order_id', 'orders.id'),
+                'food_item_names'
             );
 
         $currentAdmin = auth('admin')->user();
@@ -130,6 +145,41 @@ class OrderGrid extends DataGrid
             'searchable' => true,
             'filterable' => true,
             'sortable' => true,
+            'closure' => function ($row) {
+                $number = e($row->order_number);
+                if (! bouncer()->hasPermission('admin.orders.show')) {
+                    return $number;
+                }
+
+                return '<a class="text-blue-600 underline underline-offset-2 hover:text-orange-700" href="'
+                    .e(route('admin.orders.show', $row->id)).'">'.$number.'</a>';
+            },
+        ]);
+
+        $this->addColumn([
+            'index' => 'restaurant_name',
+            'label' => 'Restaurant Name',
+            'type' => 'string',
+            'searchable' => true,
+            'filterable' => true,
+            'sortable' => true,
+            'closure' => fn ($row) => e($row->restaurant_name ?? '—'),
+        ]);
+
+        $this->addColumn([
+            'index' => 'food_item_names',
+            'label' => 'Food Items',
+            'type' => 'string',
+            'searchable' => false,
+            'filterable' => false,
+            'sortable' => false,
+            'closure' => function ($row) {
+                $names = json_decode($row->food_item_names ?? '[]', true) ?? [];
+
+                return $names
+                    ? implode('<br>', array_map(fn ($name) => e($name ?: 'Unavailable item'), $names))
+                    : '—';
+            },
         ]);
 
         $this->addColumn([
@@ -188,7 +238,7 @@ class OrderGrid extends DataGrid
 
         $this->addColumn([
             'index' => 'order_type',
-            'label' => 'Delivery Type',
+            'label' => 'Fulfilment Type',
             'type' => 'string',
             'searchable' => false,
             'filterable' => true,
@@ -276,18 +326,22 @@ class OrderGrid extends DataGrid
             'filterable' => true,
             'filterable_type' => 'dropdown',
             'sortable' => false,
-            'filterable_options' => DB::table('payment_methods')
-                ->select('code', 'name')
+            'filterable_options' => DB::table('payment_configurations')
+                ->leftJoin('payment_methods', 'payment_methods.id', '=', 'payment_configurations.payment_method_id')
+                ->select('payment_configurations.id', 'payment_configurations.is_active',
+                    DB::raw("COALESCE(NULLIF(payment_configurations.merchant_name, ''), payment_methods.name) as name"))
                 ->get()
-                ->map(function ($method) {
+                ->map(function ($configuration) {
                     return [
-                        'label' => $method->name,
-                        'value' => $method->code
+                        'label' => ($configuration->name ?: 'Payment method') . ($configuration->is_active ? '' : ' (Unavailable)'),
+                        'value' => $configuration->id,
                     ];
                 })->values()->toArray(),
             'closure' => function ($row) {
+                $label = !empty($row->payment_configuration_id) && !empty($row->payment_configuration_active)
+                    ? (trim($row->payment_method_name ?? '') ?: 'Unavailable') : 'Unavailable';
                 return  '<span style="background-color: #f3f4f6; color: #1f2937; border: 1px solid #d1d5db;" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium">'
-                    . fn_get_payment_method_code($row->payment_method) ?? 'N/A'
+                    . e($label)
                     . '</span>';
             }
         ]);
@@ -302,6 +356,8 @@ class OrderGrid extends DataGrid
         ]);
 
         $this->addFilter('order_number', 'orders.order_number');
+        $this->addFilter('payment_method', 'orders.payment_method');
+        $this->addFilter('restaurant_name', 'restaurants.name');
         $this->addFilter('customer_name_search', 'customers.name');
         $this->addFilter('user_name_search', 'users.name');
     }
@@ -338,16 +394,16 @@ class OrderGrid extends DataGrid
         //     ]);
         // }
 
-        if (bouncer()->hasPermission('admin.orders.destroy')) {
-            $this->addAction([
-                'icon' => 'delete',
-                'title' => 'Delete',
-                'method' => 'DELETE',
-                'url' => function ($row) {
-                    return route('admin.orders.destroy', $row->id);
-                },
-            ]);
-        }
+        // if (bouncer()->hasPermission('admin.orders.destroy')) {
+        //     $this->addAction([
+        //         'icon' => 'delete',
+        //         'title' => 'Delete',
+        //         'method' => 'DELETE',
+        //         'url' => function ($row) {
+        //             return route('admin.orders.destroy', $row->id);
+        //         },
+        //     ]);
+        // }
     }
 
     /**

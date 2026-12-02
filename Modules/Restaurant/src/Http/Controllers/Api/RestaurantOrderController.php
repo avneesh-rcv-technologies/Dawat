@@ -26,6 +26,9 @@ class RestaurantOrderController
                     'total' => $page->total(), 'last_page' => $page->lastPage(), 'has_more_pages' => $page->hasMorePages(),
                 ],
                 'filters' => $filters,
+                'filter_options' => [
+                    'status' => $this->service->statusFilterOptions(),
+                ],
             ]);
     }
 
@@ -50,6 +53,7 @@ class RestaurantOrderController
         return $this->response('Order statuses retrieved successfully.', [
             'order_id' => $order?->id, 'order_type' => $type === 'pickup' ? 'takeaway' : $type,
             'statuses' => $this->service->statuses($type, $order),
+            'status_filter_options' => $this->service->statusFilterOptions(),
         ]);
     }
 

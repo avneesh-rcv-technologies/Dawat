@@ -1,7 +1,7 @@
 @extends('backend::layouts.app')
 @section('title', 'Commission — ' . $commission->order->order_number)
 @section('breadcrumbs')
-    <x-breadcrumbs :breadcrumbs="[['label' => 'Payouts', 'url' => route('admin.order-commissions.index')], ['label' => $commission->order->order_number, 'url' => null]]" :name="'Commission — ' . $commission->order->order_number" />
+    <x-breadcrumbs :breadcrumbs="[['label' => 'Payouts', 'url' => $payoutsUrl], ['label' => $commission->order->order_number, 'url' => null]]" :name="'Commission — ' . $commission->order->order_number" />
 @endsection
 @php
     $settlement = $commission->settlementData();
@@ -69,8 +69,21 @@
 .commission-page .commission-event-notes { margin:8px 0 0;font-size:12px;color:#59687a;line-height:1.8;overflow-wrap:anywhere;white-space:pre-line; }
 .commission-page .commission-refund-link { display:inline-flex;align-items:center;gap:7px;font-size:11px;padding:6px 9px;border-radius:6px;background:#fff7ed;margin-top:4px;max-width:100%; }
 .commission-page .commission-refund-link span { min-width:0;overflow-wrap:anywhere; }
+.commission-page .commission-refund-records { display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0; }
+.commission-page .commission-refund-records .commission-refund-link { margin:0; }
 .commission-page .commission-empty { padding:20px 0;color:#8995a4;font-size:13px; }
 .commission-page :is(a,button,input,select,textarea,[tabindex]):focus-visible { outline:2px solid #83b394;outline-offset:3px; }
+@media(min-width:1001px) {
+    .commission-page #commission-status {
+        position:sticky;
+        top:16px;
+        align-self:start;
+        max-height:calc(100dvh - 112px);
+        overflow-y:auto;
+        scrollbar-width:thin;
+        scrollbar-gutter:stable;
+    }
+}
 @media(max-width:1000px) { .commission-page .commission-layout { grid-template-columns:minmax(0,1fr); } }
 @media(max-width:640px) { .commission-page .commission-summary { grid-template-columns:minmax(0,1fr);gap:10px; } .commission-page .commission-card { padding:18px; } .commission-page .commission-financials { grid-template-columns:minmax(0,1fr); } .commission-page .commission-event-header { flex-direction:column; } .commission-page .commission-heading h1 { font-size:20px; } }
 </style>
@@ -80,7 +93,7 @@
     @if(session('success'))<div class="commission-alert" role="status">{{ session('success') }}</div>@endif
     @if($errors->any())<div class="commission-alert" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
     <header class="commission-heading">
-        <div><a class="commission-back" href="{{ route('admin.order-commissions.index') }}"><i class="fas fa-arrow-left" aria-hidden="true"></i> Payouts</a><h1>{{ $commission->order->order_number }}</h1><p class="commission-muted">{{ $commission->restaurant->name }} · Commission & settlement</p></div>
+        <div><a class="commission-back" href="{{ $payoutsUrl }}"><i class="fas fa-arrow-left" aria-hidden="true"></i> Payouts</a><h1>{{ $commission->order->order_number }}</h1><p class="commission-muted">{{ $commission->restaurant->name }} · Commission & settlement</p></div>
         <span class="commission-badge" data-status="{{ $commission->status }}">{{ $statusLabel($commission->status) }}</span>
     </header>
     <div class="commission-summary">
@@ -107,6 +120,15 @@
             </section>
             <section class="commission-card" aria-labelledby="commission-refunds-heading">
                 <h2 id="commission-refunds-heading">Refunds & settlement</h2><p class="commission-muted">Current amounts in {{ $currencySymbol }}, based on successful refunds.</p>
+                @if($canViewRefunds)
+                    <div class="commission-refund-records" aria-label="Refunds for this order">
+                        @forelse($orderRefunds as $orderRefund)
+                            <a class="commission-link commission-refund-link" href="{{ route('admin.refunds.show', $orderRefund->id) }}"><i class="fas fa-undo" aria-hidden="true"></i><span>View refund {{ $orderRefund->refund_number }} · {{ $statusLabel($orderRefund->refund_status) }}</span><i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                        @empty
+                            <span class="commission-muted">No refund records for this order.</span>
+                        @endforelse
+                    </div>
+                @endif
                 <dl class="commission-financials">
                     @foreach(['refunded_amount' => 'Successful refunds', 'commission_reversed_amount' => 'Commission reversed', 'effective_commission' => 'Effective Dawat commission', 'restaurant_refund_deduction' => 'Restaurant refund deduction', 'final_payable_amount' => 'Restaurant payable', 'paid_amount' => 'Recorded payout', 'recovery_due_amount' => 'Recovery due'] as $field => $label)
                         <div class="{{ $field === 'final_payable_amount' ? 'commission-payable' : '' }}"><dt>{{ $label }}</dt><dd tabindex="0">{{ $money($settlement[$field]) }}</dd></div>
@@ -137,7 +159,7 @@
                 </ol>
             </section>
         </div>
-        <aside id="commission-status" class="commission-card" style="scroll-margin-top:90px" aria-labelledby="commission-status-heading">
+        <aside id="commission-status" class="commission-card" style="scroll-margin-top:90px" tabindex="0" aria-labelledby="commission-status-heading">
             <h2 id="commission-status-heading">{{ $canUpdate ? 'Update payout status' : 'Payout summary' }}</h2>
             <p class="commission-muted">Current status <span class="commission-badge" data-status="{{ $commission->status }}">{{ $statusLabel($commission->status) }}</span></p>
             <div class="commission-balance"><span>Restaurant payable · {{ $currencySymbol }}</span><strong tabindex="0">{{ $money($settlement['final_payable_amount']) }}</strong></div>
@@ -145,7 +167,15 @@
                 <p class="commission-muted">Record the payout processing outcome. Status changes notify the admin and restaurant owner by email.</p>
                 <form method="POST" action="{{ route('admin.order-commissions.update', $commission->id) }}" data-confirm="Save this commission status update?" data-confirm-button="Update status">
                     @csrf @method('PATCH')
-                    <label for="commission-new-status">Payout status</label><select id="commission-new-status" name="status" required>@foreach($statuses as $status)<option value="{{ $status }}" @selected(old('status', $commission->status) === $status)>{{ $statusLabel($status) }}</option>@endforeach</select>
+                    <label for="commission-new-status">Payout status</label>
+                    <select id="commission-new-status" name="status" required>
+                        <option value="" disabled @selected(!old('status') || old('status') === $commission->status)>Select a new payout status</option>
+                        @foreach($statuses as $status)
+                            @if($status !== $commission->status)
+                                <option value="{{ $status }}" @selected(old('status') === $status)>{{ $statusLabel($status) }}</option>
+                            @endif
+                        @endforeach
+                    </select>
                     <label for="commission-notes">Processing notes <span class="commission-muted">(optional)</span></label><textarea id="commission-notes" name="admin_notes" rows="4" maxlength="5000" placeholder="Add payment details or a reason for this update…">{{ old('admin_notes', $commission->admin_notes) }}</textarea>
                     <button type="submit" class="commission-button"><i class="fas fa-check" aria-hidden="true"></i> Save status update</button>
                 </form>

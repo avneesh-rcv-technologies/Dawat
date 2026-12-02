@@ -34,7 +34,7 @@ class RefundService
 
     public function availableStatuses(Refund $refund): array
     {
-        return self::TRANSITIONS[$refund->refund_status] ?? [];
+        return array_values(array_diff(self::TRANSITIONS[$refund->refund_status] ?? [], [$refund->refund_status]));
     }
 
     /** Called inside cancellation, also safe to retry independently. No gateway calls. */
@@ -80,6 +80,14 @@ class RefundService
             $order = Order::whereKey($refund->order_id)->lockForUpdate()->firstOrFail();
             $payment = Payments::whereKey($refund->payment_id)->lockForUpdate()->firstOrFail();
             $refund = Refund::whereKey($refund->id)->lockForUpdate()->firstOrFail();
+            if ($refund->refund_status === 'succeeded') {
+                throw ValidationException::withMessages(['refund_status' => 'A succeeded refund is final and cannot be edited.']);
+            }
+            if (isset($data['refund_status']) && $data['refund_status'] === $refund->refund_status) {
+                throw ValidationException::withMessages([
+                    'refund_status' => 'This refund already has the selected status. Please select a different status.',
+                ]);
+            }
             // Apply PATCH defaults to the locked row, preserving fields omitted by the caller.
             $data = array_replace($refund->only([
                 'refund_status', 'refund_amount', 'stripe_refund_id', 'admin_notes',
@@ -109,9 +117,6 @@ class RefundService
                 }
 
                 return $refund;
-            }
-            if ($refund->getOriginal('refund_status') === 'succeeded') {
-                throw ValidationException::withMessages(['refund_status' => 'A succeeded refund is final and cannot be edited.']);
             }
             $otherSucceeded = Refund::where('payment_id', $payment->id)->whereKeyNot($refund->id)
                 ->where('refund_status', 'succeeded')->sum('refund_amount');

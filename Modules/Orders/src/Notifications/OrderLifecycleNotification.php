@@ -7,6 +7,14 @@ use Modules\Orders\Models\Order;
 /** Shared customer recipient definitions for the explicitly seeded lifecycle events. */
 abstract class OrderLifecycleNotification extends OrderStatusUpdateNotification
 {
+    public function getAvailableVariables(): array
+    {
+        return array_merge(parent::getAvailableVariables(), [
+            'estimated_delivery' => 'Estimated delivery time',
+            'cancellation_reason' => 'Reason for order cancellation',
+        ]);
+    }
+
     public function __construct($order = null, $data = [])
     {
         parent::__construct($order instanceof Order ? array_merge($data, ['order' => $order]) : $order, $data);

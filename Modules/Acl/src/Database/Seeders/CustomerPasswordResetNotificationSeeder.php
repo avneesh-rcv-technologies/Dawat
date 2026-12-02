@@ -3,12 +3,13 @@
 namespace Modules\Acl\Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Modules\Acl\Notifications\CustomerPasswordResetNotification;
 use Modules\EmailNotification\Models\NotificationTemplate as EmailTemplate;
 use Modules\EmailNotification\Support\DawatEmail;
 use Modules\Notifications\Models\NotificationChannel;
 use Modules\Notifications\Models\NotificationEvent;
 use Modules\Notifications\Models\NotificationMapping;
-use Modules\WebPushNotification\Models\NotificationTemplate as WebPushTemplate;
+use Modules\WebPushNotification\Support\WebPushTemplateCatalog;
 
 class CustomerPasswordResetNotificationSeeder extends Seeder
 {
@@ -17,7 +18,7 @@ class CustomerPasswordResetNotificationSeeder extends Seeder
         $passwordResetEvent = NotificationEvent::updateOrCreate(
             ['event_code' => 'customer_password_reset'],
             [
-                'notification_class' => \Modules\Acl\Notifications\CustomerPasswordResetNotification::class,
+                'notification_class' => CustomerPasswordResetNotification::class,
                 'event_name' => 'Customer Password Reset',
                 'event_description' => 'Triggered when a customer resets their password successfully',
             ]
@@ -33,18 +34,7 @@ class CustomerPasswordResetNotificationSeeder extends Seeder
             ]
         );
 
-        $passwordResetPushTpl = WebPushTemplate::updateOrCreate(
-            ['name' => 'customer_password_reset'],
-            [
-                'subject' => 'Password Updated',
-                'body' => 'Your customer password was updated successfully on {{reset_time}}.',
-                'variables' => [
-                    'customer_name' => 'Customer name',
-                    'reset_time' => 'Password reset timestamp',
-                ],
-                'is_active' => true,
-            ]
-        );
+        $passwordResetPushTpl = WebPushTemplateCatalog::seed('customer_password_reset');
         $emailChannel = NotificationChannel::where('name', 'email')->first();
         $webpushChannel = NotificationChannel::where('name', 'webpush')->first();
         if ($emailChannel) {
@@ -84,7 +74,7 @@ class CustomerPasswordResetNotificationSeeder extends Seeder
                 DawatEmail::callout("Didn't make this change?", 'Reset your password immediately and contact support so we can secure your account.'),
             ],
             'buttons' => [DawatEmail::button('Log in', '{{login_url}}')],
-            'notes' => 'Need help? <a href="{{support_url}}" style="color:#ff9a66;text-decoration:underline;">Contact support</a> &middot; <a href="{{privacy_url}}" style="color:#ff9a66;text-decoration:underline;">Privacy policy</a>',
+            'notes' => '<a href="{{privacy_url}}" style="color:#ff9a66;text-decoration:underline;">Privacy policy</a>',
             'footer' => 'You received this email because the password on your Dawat account was changed.',
         ]);
     }

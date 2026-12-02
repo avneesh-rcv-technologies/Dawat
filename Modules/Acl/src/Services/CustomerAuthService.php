@@ -78,6 +78,7 @@ class CustomerAuthService
      */
     public function register(array $data): array
     {
+        Validator::make($data, ['password' => ['required', 'string', new StrongPassword()]])->validate();
         return DB::transaction(function () use ($data) {
             if (Customer::whereRaw('LOWER(email) = ?', [strtolower(trim($data['email']))])->exists()) {
                 throw new Exception('Email already exists', 422);
@@ -137,17 +138,9 @@ class CustomerAuthService
     public function updateProfile(Customer $customer, array $data): array
     {
         return DB::transaction(function () use ($customer, $data) {
-            // Check if email is being changed and already exists
-            if (isset($data['email']) && $data['email'] !== $customer->email) {
-                if (Customer::where('email', $data['email'])->where('id', '!=', $customer->id)->exists()) {
-                    throw new Exception('Email already exists', 422);
-                }
-            }
-
             // Update customer
             $customer->update([
                 'name' => $data['name'] ?? $customer->name,
-                'email' => $data['email'] ?? $customer->email,
                 'phone' => $data['phone'] ?? $customer->phone,
             ]);
 
@@ -182,6 +175,7 @@ class CustomerAuthService
      */
     public function changePassword(Customer $customer, array $data): array
     {
+        Validator::make($data, ['new_password' => ['required', 'string', new StrongPassword()]])->validate();
         return DB::transaction(function () use ($customer, $data) {
             // Verify current password
             if (!Hash::check($data['current_password'], $customer->password)) {

@@ -2,6 +2,8 @@
 
 namespace Modules\Restaurant\Repositories;
 
+use App\Rules\StrongPassword;
+use Illuminate\Support\Facades\Validator;
 use Modules\Acl\Models\Admin;
 use Illuminate\Support\Facades\Hash;
 
@@ -9,6 +11,7 @@ class AdminRepository
 {
     public function create(array $data): Admin
     {
+        Validator::make($data, ['password' => ['required', 'string', new StrongPassword()]])->validate();
         return Admin::create([
             'name' => $data['name'],
             'email' => $data['email'],
@@ -25,6 +28,7 @@ class AdminRepository
         }
 
         if (isset($data['password'])) {
+            Validator::make($data, ['password' => ['required', 'string', new StrongPassword()]])->validate();
             $updateData['password'] = Hash::make($data['password']);
         }
 

@@ -106,6 +106,14 @@ delivers, and everyone gets fed.')">
                 mobileMenuBtn?.setAttribute('aria-expanded', 'false');
             });
         }
+        mobileDrawer?.querySelectorAll('a[href]').forEach((link) => {
+            link.addEventListener('click', () => {
+                mobileDrawer.classList.add('hidden');
+                mobileDrawer.classList.remove('flex');
+                document.body.classList.remove('overflow-hidden');
+                mobileMenuBtn?.setAttribute('aria-expanded', 'false');
+            });
+        });
 
         // Emulated mobile browsers can disable CSS :hover; handle mouse hover and touch taps directly.
         const restaurantCardAt = (target) => target instanceof Element ? target.closest('.restaurant-hover') : null;

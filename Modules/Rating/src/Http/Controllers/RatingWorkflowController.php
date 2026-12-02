@@ -305,14 +305,9 @@ class RatingWorkflowController extends Controller
     {
         $restaurant = $this->ownedRestaurant();
         $data = $request->validate(['decision' => ['required', 'in:approved,rejected'], 'rejection_reason' => ['required_if:decision,rejected', 'nullable', 'string', 'max:2000']]);
-        $rating = Rating::with(['user', 'order.customer'])->where('ratable_type', FoodItem::class)->whereHasMorph('ratable', [FoodItem::class], fn($q) => $q->where('restaurant_id', $restaurant->id))->findOrFail($id);
-        $rating->restaurant_status = $data['decision'];
-        $rating->restaurant_approved_by = auth('admin')->id();
-        $rating->restaurant_approved_at = now();
-        $rating->rejection_reason = $data['decision'] === 'rejected' ? ($data['rejection_reason'] ?? null) : null;
-        // A super-admin approval remains the effective override.
-        $rating->is_approved = $rating->admin_status !== 'rejected' && ($rating->admin_status === 'approved' || $data['decision'] === 'approved');
-        $rating->save();
+        app(\Modules\Rating\Services\OwnerFoodRatingService::class)->decide(
+            $restaurant, $id, $request->user('admin'), $data['decision'], $data['rejection_reason'] ?? null
+        );
         return back()->with('success', 'Food item rating decision saved.');
     }
 

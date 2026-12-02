@@ -302,20 +302,26 @@ class RestaurantService
 
     public function updateSettings(int $restaurantId, array $data)
     {
-        $restaurant = $this->restaurantRepository->findById($restaurantId);
-        \Illuminate\Support\Facades\Validator::make($data,
-            RestaurantDeliveryPolicy::rules(), RestaurantDeliveryPolicy::messages())->validate();
-        RestaurantDeliveryPolicy::validateThreshold($restaurant, $data);
-        $previousStatus = $restaurant->status;
-        $updateData = \Illuminate\Support\Arr::only($data, [
-            'food_type', 'is_takeaway', 'is_delivery', 'is_accepting_orders',
-            'order_time_limit', 'status', 'allow_order_cancellation',
-            'cancellation_time_limit', 'cancellable_statuses',
-            'delivery_radius_miles', 'delivery_cost_per_mile',
-            'free_delivery_enabled', 'free_delivery_threshold',
-        ]);
+        [$previousStatus, $result] = DB::transaction(function () use ($restaurantId, $data) {
+            $restaurant = Restaurant::whereKey($restaurantId)->lockForUpdate()->firstOrFail();
+            \Illuminate\Support\Facades\Validator::make($data,
+                RestaurantDeliveryPolicy::rules(), RestaurantDeliveryPolicy::messages())->validate();
+            RestaurantDeliveryPolicy::validateThreshold($restaurant, $data);
+            RestaurantOrderLimits::validateRange($restaurant, $data);
+            $previousStatus = $restaurant->status;
+            $updateData = \Illuminate\Support\Arr::only($data, [
+                'food_type', 'is_takeaway', 'is_delivery', 'is_accepting_orders',
+                'order_time_limit', 'status', 'allow_order_cancellation',
+                'cancellation_time_limit', 'cancellable_statuses',
+                'minimum_advance_notice_hours',
+                'maximum_item_quantity',
+                'delivery_radius_miles', 'delivery_cost_per_mile',
+                'free_delivery_enabled', 'free_delivery_threshold',
+            ]);
+            $updateData['minimum_item_quantity'] = RestaurantOrderLimits::DEFAULT_MINIMUM_ITEM_QUANTITY;
 
-        $result = $this->restaurantRepository->update($restaurantId, $updateData);
+            return [$previousStatus, $this->restaurantRepository->update($restaurantId, $updateData)];
+        });
 
         if (isset($data['status']) && $data['status'] !== $previousStatus && $data['status'] !== 'draft' && $result->admin) {
             $this->notificationService->trigger(

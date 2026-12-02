@@ -23,7 +23,9 @@ class RestaurantOrderResource extends JsonResource
         $cashPayment = $order->payments->first(fn ($payment) => ($payment->details['collection_type'] ?? null) === 'cash');
 
         return [
+            ...$presentation->notices($order),
             'id' => $order->id, 'order_number' => $order->order_number,
+            'status_history' => $presentation->statusHistory($order),
             'status' => $order->status, 'status_name' => OrderStatus::fromCode($order->status)?->label(),
             'order_type' => $order->order_type, 'order_type_label' => $order->isTakeaway() ? 'Pickup' : $order->formatted_order_type,
             'currency' => $order->currency,

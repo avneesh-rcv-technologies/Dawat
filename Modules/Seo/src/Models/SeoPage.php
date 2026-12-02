@@ -2,6 +2,7 @@
 
 namespace Modules\Seo\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Model;
 
 class SeoPage extends Model
@@ -23,6 +24,9 @@ class SeoPage extends Model
     ];
 
     protected $casts = [
+        'description' => DecodedText::class,
+        'title' => DecodedText::class,
+        'keywords' => DecodedText::class,
         'is_active' => 'boolean',
         'schema' => 'array',
     ];

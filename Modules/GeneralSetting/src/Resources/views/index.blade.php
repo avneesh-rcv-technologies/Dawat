@@ -4,11 +4,12 @@
 
 @section('breadcrumbs')
     @php
-        $title = 'System Settings';
-        $breadcrumbs = [['label' => 'Dashboard', 'url' => route('dashboard.index')], ['label' => $title]];
+        $breadcrumbs = [
+            ['label' => 'Dashboard', 'url' => route('dashboard.index')],
+            ['label' => 'System Settings'],
+        ];
     @endphp
-
-    <x-breadcrumbs :breadcrumbs="$breadcrumbs" :name="$title" />
+    <x-breadcrumbs :breadcrumbs="$breadcrumbs" name="System Settings" />
 @endsection
 
 @section('content')
@@ -66,6 +67,41 @@
         @php
             $category = $group['category'];
             $items = array_filter($group['items'], fn ($item) => empty($item['owner_only']) || $isRestaurantOwner);
+            if ($isRestaurantOwner) {
+                $items = collect($items)->sortBy(fn ($item) => match ($item['title']) {
+                    'General Information' => 0,
+                    'Ratings & Reviews' => 1,
+                    default => 2,
+                })->all();
+            } else {
+                $items = collect($items)
+                    ->reject(fn ($item) => in_array($item['permission'] ?? '', ['settings.currencies.index', 'twilio.configuration'], true))
+                    ->map(function ($item) {
+                        $item['title'] = match ($item['title']) {
+                            'General Settings' => 'General Information',
+                            'Mobile Configuration' => 'Mobile CMS',
+                            'Payment Methods' => 'Payments',
+                            default => $item['title'],
+                        };
+                        if ($item['title'] === 'Mobile CMS') {
+                            $item['permission'] = 'mobileconfiguration.cms.index';
+                        }
+                        if ($item['title'] === 'KYC') {
+                            $item['route'] = route('admin.kyc.types.index');
+                            $item['permission'] = 'admin.kyc.types.index';
+                        }
+                        return $item;
+                    })
+                    ->sortBy(fn ($item) => match ($item['title']) {
+                        'General Information' => 10,
+                        'Gallery' => 20,
+                        'Mobile CMS' => 30,
+                        'KYC' => 40,
+                        'Payments' => 50,
+                        'Contact Queries' => 60,
+                        default => 100,
+                    })->all();
+            }
         @endphp
 
         @if (collect($items)->some(fn($item) => bouncer($item['guard'])->hasPermission($item['permission'])))

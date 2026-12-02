@@ -272,6 +272,8 @@
 
 /* ---------- Dietary certificate tab ---------- */
 .approval-review #dietary-certificates-panel > * + * { margin-top: 16px; }
+.approval-review .certificate-document-link { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; padding: 8px 12px; border: 1px solid var(--ar-line); border-radius: 8px; color: var(--ar-brand-ink); font-size: 13px; font-weight: 600; }
+.approval-review .certificate-document-link:hover, .approval-review .certificate-document-link:focus-visible { border-color: var(--ar-brand); background: var(--ar-brand-soft); }
 
 /* ---------- Refill alert ---------- */
 .approval-review .review-main > .review-refill-alert { margin: 24px 28px 0; border-radius: 14px; }

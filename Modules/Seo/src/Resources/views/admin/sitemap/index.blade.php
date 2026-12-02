@@ -3,13 +3,13 @@
 @section('title', 'Sitemap')
 
 @section('breadcrumbs')
-@php
-  $breadcrumbs = [
-    ['label' => 'Dashboard', 'url' => route('dashboard.index')],
-    ['label' => 'Sitemap', 'url' => null],
-  ];
-@endphp
-<x-breadcrumbs :breadcrumbs="$breadcrumbs" :name="'Sitemap'" />
+    @php
+        $breadcrumbs = [
+            ['label' => 'Dashboard', 'url' => route('dashboard.index')],
+            ['label' => 'Sitemap'],
+        ];
+    @endphp
+    <x-breadcrumbs :breadcrumbs="$breadcrumbs" name="Sitemap" />
 @endsection
 
 @section('content')

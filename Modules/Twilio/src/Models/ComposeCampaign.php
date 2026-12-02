@@ -2,6 +2,8 @@
 
 namespace Modules\Twilio\Models;
 
+use Modules\Core\Casts\DecodedText;
+
 use Modules\Acl\Models\Admin;
 use Illuminate\Database\Eloquent\Model;
 
@@ -23,6 +25,7 @@ class ComposeCampaign extends Model
     ];
 
     protected $casts = [
+        'name' => DecodedText::class,
         'phone_numbers' => 'array',
         'scheduled_at' => 'datetime',
         'completed_at' => 'datetime',

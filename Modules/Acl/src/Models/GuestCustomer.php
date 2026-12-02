@@ -11,13 +11,11 @@ class GuestCustomer extends Customer
     protected $table = 'customers';
 
     /**
-     * @deprecated Use Customer model with is_guest = true instead
-     * Guest customers are now created via /api/guest/generate-token endpoint
-     * and authenticated using Sanctum tokens
+     * @deprecated Guest creation is disabled. Customers must sign up or log in.
      */
     public static function getOrCreateBySessionId(string $sessionId): self
     {
-        throw new \Exception('GuestCustomer::getOrCreateBySessionId is deprecated. Use /api/guest/generate-token endpoint instead.');
+        throw new \Exception('Guest creation is disabled. Please sign up or log in.');
     }
 
     /**

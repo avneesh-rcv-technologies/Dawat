@@ -62,7 +62,6 @@ class AclService
             'password' => [
                 'required',
                 'string',
-                'min:' . ($this->passwordConfig['min_length'] ?? 8),
             ],
         ]);
         

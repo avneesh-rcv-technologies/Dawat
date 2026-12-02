@@ -2,11 +2,9 @@
 
 namespace Modules\Admin\Providers;
 
-use Modules\Core\Events\RegisterMenu;
 use Modules\Core\Events\RegisterPermissions;
 use Modules\Core\Events\RegisterGlobalSearch;
 use Modules\Core\Events\RegisterSettingsMenu;
-use Modules\Admin\Listeners\RegisterMenuItems;
 use Modules\Admin\Listeners\RegisterAdminSettings;
 use Modules\Admin\Listeners\RegisterAdminPermissions;
 use Modules\Admin\Listeners\GlobalSearchEvent;
@@ -21,9 +19,6 @@ class AdminEventServiceProvider extends ServiceProvider
      * @var array
      */
     protected $listen = [
-        RegisterMenu::class => [
-            RegisterMenuItems::class,
-        ],
         RegisterPermissions::class => [
             RegisterAdminPermissions::class,
         ],

@@ -124,56 +124,11 @@ class RestaurantFoodItemService
 
     public function createForRestaurant(int $restaurantId, array $data, array $files = []): FoodItem
     {
-        $payload = $this->normalizeCreatePayload($data, null, $restaurantId);
+        return app(\Modules\FoodManagements\Services\FoodItemHistoryService::class)->track(null, request(), function () use ($restaurantId, $data, $files) {
+            $payload = $this->normalizeCreatePayload($data, null, $restaurantId);
 
-        $foodItem = FoodItem::query()->create($payload);
+            $foodItem = FoodItem::query()->create($payload);
 
-        $categoryIds = $this->normalizeIds($data['categories'] ?? []);
-        $allowedCategoryIds = FoodCategory::query()
-            ->where('restaurant_id', $restaurantId)
-            ->pluck('id')
-            ->all();
-
-        $validCategoryIds = array_values(array_intersect($categoryIds, $allowedCategoryIds));
-        if (array_key_exists('categories', $data)) {
-            $foodItem->categories()->sync($validCategoryIds);
-        }
-
-        $tagIds = $this->normalizeIds($data['tags'] ?? []);
-        if (array_key_exists('tags', $data)) {
-            $foodItem->tags()->sync($tagIds);
-        }
-
-        $optionGroupIds = $this->normalizeIds($data['option_groups'] ?? []);
-        if (array_key_exists('option_groups', $data)) {
-            $foodItem->optionGroups()->sync($optionGroupIds);
-        }
-
-        if (!empty($data['option_prices']) && is_array($data['option_prices'])) {
-            foreach ($data['option_prices'] as $optionId => $price) {
-                $foodItem->setOptionPrice((int) $optionId, (float) $price);
-            }
-        }
-
-        if (array_key_exists('features', $data) && is_array($data['features'])) {
-            $this->syncFeatureValues($foodItem, $data['features']);
-        }
-
-        $this->handleUploadedImages($foodItem, $files);
-
-        return $foodItem->fresh(['categories', 'tags', 'optionGroups.options', 'featureValues']);
-    }
-
-    public function updateForRestaurant(int $restaurantId, int $foodItemId, array $data, array $files = []): FoodItem
-    {
-        $foodItem = $this->showForRestaurant($restaurantId, $foodItemId);
-        $payload = $this->normalizeUpdatePayload($data, $foodItem);
-
-        if (!empty($payload)) {
-            $foodItem->update($payload);
-        }
-
-        if (array_key_exists('categories', $data)) {
             $categoryIds = $this->normalizeIds($data['categories'] ?? []);
             $allowedCategoryIds = FoodCategory::query()
                 ->where('restaurant_id', $restaurantId)
@@ -181,30 +136,80 @@ class RestaurantFoodItemService
                 ->all();
 
             $validCategoryIds = array_values(array_intersect($categoryIds, $allowedCategoryIds));
-            $foodItem->categories()->sync($validCategoryIds);
-        }
-
-        if (array_key_exists('tags', $data)) {
-            $foodItem->tags()->sync($this->normalizeIds($data['tags'] ?? []));
-        }
-
-        if (array_key_exists('option_groups', $data)) {
-            $foodItem->optionGroups()->sync($this->normalizeIds($data['option_groups'] ?? []));
-        }
-
-        if (array_key_exists('option_prices', $data) && is_array($data['option_prices'])) {
-            foreach ($data['option_prices'] as $optionId => $price) {
-                $foodItem->setOptionPrice((int) $optionId, (float) $price);
+            if (array_key_exists('categories', $data)) {
+                $foodItem->categories()->sync($validCategoryIds);
             }
-        }
 
-        if (array_key_exists('features', $data) && is_array($data['features'])) {
-            $this->syncFeatureValues($foodItem, $data['features']);
-        }
+            $tagIds = $this->normalizeIds($data['tags'] ?? []);
+            if (array_key_exists('tags', $data)) {
+                $foodItem->tags()->sync($tagIds);
+            }
 
-        $this->handleUploadedImages($foodItem, $files);
+            $optionGroupIds = $this->normalizeIds($data['option_groups'] ?? []);
+            if (array_key_exists('option_groups', $data)) {
+                $foodItem->optionGroups()->sync($optionGroupIds);
+            }
 
-        return $foodItem->fresh(['categories', 'tags', 'optionGroups.options', 'featureValues']);
+            if (!empty($data['option_prices']) && is_array($data['option_prices'])) {
+                foreach ($data['option_prices'] as $optionId => $price) {
+                    $foodItem->setOptionPrice((int) $optionId, (float) $price);
+                }
+            }
+
+            if (array_key_exists('features', $data) && is_array($data['features'])) {
+                $this->syncFeatureValues($foodItem, $data['features']);
+            }
+
+            $this->handleUploadedImages($foodItem, $files);
+
+            return $foodItem->fresh(['categories', 'tags', 'optionGroups.options', 'featureValues']);
+        });
+    }
+
+    public function updateForRestaurant(int $restaurantId, int $foodItemId, array $data, array $files = []): FoodItem
+    {
+        $this->showForRestaurant($restaurantId, $foodItemId);
+        return app(\Modules\FoodManagements\Services\FoodItemHistoryService::class)->track($foodItemId, request(), function () use ($restaurantId, $foodItemId, $data, $files) {
+            $foodItem = $this->showForRestaurant($restaurantId, $foodItemId);
+            $payload = $this->normalizeUpdatePayload($data, $foodItem);
+
+            if (!empty($payload)) {
+                $foodItem->update($payload);
+            }
+
+            if (array_key_exists('categories', $data)) {
+                $categoryIds = $this->normalizeIds($data['categories'] ?? []);
+                $allowedCategoryIds = FoodCategory::query()
+                    ->where('restaurant_id', $restaurantId)
+                    ->pluck('id')
+                    ->all();
+
+                $validCategoryIds = array_values(array_intersect($categoryIds, $allowedCategoryIds));
+                $foodItem->categories()->sync($validCategoryIds);
+            }
+
+            if (array_key_exists('tags', $data)) {
+                $foodItem->tags()->sync($this->normalizeIds($data['tags'] ?? []));
+            }
+
+            if (array_key_exists('option_groups', $data)) {
+                $foodItem->optionGroups()->sync($this->normalizeIds($data['option_groups'] ?? []));
+            }
+
+            if (array_key_exists('option_prices', $data) && is_array($data['option_prices'])) {
+                foreach ($data['option_prices'] as $optionId => $price) {
+                    $foodItem->setOptionPrice((int) $optionId, (float) $price);
+                }
+            }
+
+            if (array_key_exists('features', $data) && is_array($data['features'])) {
+                $this->syncFeatureValues($foodItem, $data['features']);
+            }
+
+            $this->handleUploadedImages($foodItem, $files);
+
+            return $foodItem->fresh(['categories', 'tags', 'optionGroups.options', 'featureValues']);
+        });
     }
 
     public function deleteForRestaurant(int $restaurantId, int $foodItemId): bool

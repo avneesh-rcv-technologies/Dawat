@@ -3,26 +3,35 @@
 namespace Modules\Orders\Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use Modules\Notifications\Models\NotificationEvent;
-use Modules\Notifications\Models\NotificationChannel;
-use Modules\Notifications\Models\NotificationMapping;
+use Illuminate\Support\Facades\DB;
+use Modules\EmailNotification\Channels\EmailChannel;
 use Modules\EmailNotification\Models\NotificationTemplate as EmailTemplate;
 use Modules\EmailNotification\Support\DawatEmail;
-use Modules\WebPushNotification\Models\NotificationTemplate as WebPushTemplate;
+use Modules\Notifications\Models\NotificationChannel;
+use Modules\Notifications\Models\NotificationEvent;
+use Modules\Notifications\Models\NotificationMapping;
+use Modules\Orders\Notifications\OrderCancelledNotification;
+use Modules\Orders\Notifications\OrderConfirmedNotification;
+use Modules\Orders\Notifications\OrderCreatedNotification;
+use Modules\Orders\Notifications\OrderDeliveredNotification;
+use Modules\Orders\Notifications\OrderShippedNotification;
+use Modules\Orders\Notifications\OrderStatusUpdateNotification;
+use Modules\WebPushNotification\Channels\WebPushChannel;
+use Modules\WebPushNotification\Support\WebPushTemplateCatalog;
 
 class OrderNotificationSeeder extends Seeder
 {
     public function run(): void
     {
-        \Illuminate\Support\Facades\DB::transaction(function () {
+        DB::transaction(function () {
             // Create missing channels without changing existing credentials or enabled flags.
             $channels = [
                 'email' => NotificationChannel::firstOrCreate(['name' => 'email'], [
-                    'channel_class' => \Modules\EmailNotification\Channels\EmailChannel::class,
+                    'channel_class' => EmailChannel::class,
                     'status' => true, 'config' => [],
                 ]),
                 'webpush' => NotificationChannel::firstOrCreate(['name' => 'webpush'], [
-                    'channel_class' => \Modules\WebPushNotification\Channels\WebPushChannel::class,
+                    'channel_class' => WebPushChannel::class,
                     'status' => true, 'config' => [],
                 ]),
             ];
@@ -42,11 +51,7 @@ class OrderNotificationSeeder extends Seeder
                     'subject' => $definition['email_subject'],
                     'content' => $definition['email_content'], 'status' => true,
                 ]);
-                $push = WebPushTemplate::updateOrCreate(['name' => $definition['push_name']], [
-                    'subject' => $definition['push_subject'], 'body' => $definition['push_body'],
-                    // This column already has an array cast; do not JSON-encode it again.
-                    'variables' => $definition['variables'], 'is_active' => true,
-                ]);
+                $push = WebPushTemplateCatalog::seed($definition['push_name']);
 
                 foreach (['email' => $email, 'webpush' => $push] as $channel => $template) {
                     NotificationMapping::updateOrCreate([
@@ -71,81 +76,63 @@ class OrderNotificationSeeder extends Seeder
             'order_created' => [
                 'name' => 'Order Created',
                 'description' => 'Triggered when a new order is created',
-                'notification_class' => \Modules\Orders\Notifications\OrderCreatedNotification::class,
+                'notification_class' => OrderCreatedNotification::class,
                 'email_name' => 'order_created_customer',
                 'email_subject' => 'Order Confirmation - {{order_number}}',
                 'email_content' => $this->getOrderCreatedEmailTemplate(),
                 'push_name' => 'order_created',
-                'push_subject' => 'Order Received',
-                'push_body' => 'Your order {{order_number}} has been received. Total: {{order_total}}',
-                'variables' => ['order_number' => 'Order number', 'order_total' => 'Order total amount'],
             ],
             'order_status_updated' => [
                 'name' => 'Order Status Updated',
                 'description' => 'Triggered when order status changes',
-                'notification_class' => \Modules\Orders\Notifications\OrderStatusUpdateNotification::class,
+                'notification_class' => OrderStatusUpdateNotification::class,
                 'email_name' => 'order_status_updated',
                 'email_subject' => 'Order {{order_number}} Status Updated',
                 'email_content' => $this->getOrderStatusEmailTemplate(),
                 'push_name' => 'order_status_update',
-                'push_subject' => 'Order Update',
-                'push_body' => 'Your order {{order_number}} status is now {{new_status}}.',
-                'variables' => ['order_number' => 'Order number', 'new_status' => 'New order status'],
             ],
             'order_confirmed' => [
-                'notification_class' => \Modules\Orders\Notifications\OrderConfirmedNotification::class,
+                'notification_class' => OrderConfirmedNotification::class,
                 'name' => 'Order Confirmed',
                 'description' => 'Triggered when restaurant confirms the order',
                 'email_name' => 'order_confirmed',
                 'email_subject' => 'Order Confirmed - {{order_number}}',
                 'email_content' => $this->getOrderConfirmedEmailTemplate(),
                 'push_name' => 'order_confirmed',
-                'push_subject' => 'Order Confirmed',
-                'push_body' => 'The restaurant has accepted your order {{order_number}}.',
-                'variables' => ['order_number' => 'Order number'],
             ],
             'order_shipped' => [
-                'notification_class' => \Modules\Orders\Notifications\OrderShippedNotification::class,
+                'notification_class' => OrderShippedNotification::class,
                 'name' => 'Order Shipped',
                 'description' => 'Triggered when order is out for delivery',
                 'email_name' => 'order_shipped',
                 'email_subject' => 'Order Shipped - {{order_number}}',
                 'email_content' => $this->getOrderShippedEmailTemplate(),
                 'push_name' => 'order_shipped',
-                'push_subject' => 'Out for Delivery',
-                'push_body' => 'Your order {{order_number}} is on the way. Expected delivery: {{estimated_delivery}}',
-                'variables' => ['order_number' => 'Order number', 'estimated_delivery' => 'Estimated delivery time'],
             ],
             'order_delivered' => [
-                'notification_class' => \Modules\Orders\Notifications\OrderDeliveredNotification::class,
+                'notification_class' => OrderDeliveredNotification::class,
                 'name' => 'Order Delivered',
                 'description' => 'Triggered when order is successfully delivered',
                 'email_name' => 'order_delivered',
                 'email_subject' => 'Order Delivered - {{order_number}}',
                 'email_content' => $this->getOrderDeliveredEmailTemplate(),
                 'push_name' => 'order_delivered',
-                'push_subject' => 'Order Delivered',
-                'push_body' => 'Your order {{order_number}} has been delivered. Enjoy your meal!',
-                'variables' => ['order_number' => 'Order number'],
             ],
             'order_cancelled' => [
-                'notification_class' => \Modules\Orders\Notifications\OrderCancelledNotification::class,
+                'notification_class' => OrderCancelledNotification::class,
                 'name' => 'Order Cancelled',
                 'description' => 'Triggered when an order is cancelled',
                 'email_name' => 'order_cancelled',
                 'email_subject' => 'Order Cancelled - {{order_number}}',
                 'email_content' => $this->getOrderCancelledEmailTemplate(),
                 'push_name' => 'order_cancelled',
-                'push_subject' => 'Order Cancelled',
-                'push_body' => 'Your order {{order_number}} has been cancelled. Reason: {{cancellation_reason}}',
-                'variables' => ['order_number' => 'Order number', 'cancellation_reason' => 'Reason for cancellation'],
             ],
         ];
     }
 
     private function links(): string
     {
-        return 'Questions about your order? <a href="{{support_url}}" style="color:#ff9a66;text-decoration:underline;">Contact support</a> &middot; <a href="{{privacy_url}}" style="color:#ff9a66;text-decoration:underline;">Privacy policy</a>';
+        return '<a href="{{privacy_url}}" style="color:#ff9a66;text-decoration:underline;">Privacy policy</a>';
     }
 
     protected function getOrderCreatedEmailTemplate(): string
@@ -304,7 +291,6 @@ class OrderNotificationSeeder extends Seeder
             ],
             'buttons' => [
                 DawatEmail::button('Browse menu', '{{browse_menu_link}}'),
-                DawatEmail::button('Contact support', '{{support_url}}'),
             ],
             'notes' => ["We're sorry for the inconvenience and would love to serve you again soon.", $this->links()],
             'footer' => 'You received this email because you placed an order on Dawat.',

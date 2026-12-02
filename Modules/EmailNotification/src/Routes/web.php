@@ -14,7 +14,7 @@ use Modules\EmailNotification\Http\Controllers\EmailTemplateController;
 |
 */
 
-Route::middleware('web')->group(function () {
+Route::middleware(['web', 'protect-requests'])->group(function () {
     Route::middleware(['check.permission'])->group(function () {
         Route::resource('notification/email/templates', EmailTemplateController::class)
             ->names([

@@ -18,6 +18,10 @@
 
 @section('menu_content')
     @php
+        $currencyCode = fn_get_setting('general.currency') ?: 'USD';
+        $currency = fn_get_currency_by_code($currencyCode);
+        $formatPrice = fn ($amount) => ($currency?->symbol ?: $currencyCode) . ' '
+            . number_format((float) $amount, (int) ($currency?->decimal ?? 2), '.', ',');
         $tabs = [
             'items' => ['Food items', $foodItems->total()],
             'categories' => ['Categories', $categoryList->count()],
@@ -89,7 +93,7 @@
                                     <p class="menu-row-meta">
                                         <span>{{ $foodItem->categories->pluck('name')->implode(', ') ?: 'No category' }}</span>
                                         @if ($price)
-                                            <span>{{ number_format((float) ($price->discount_price ?? $price->price), 2) }} · {{ $price->serving_name }}</span>
+                                            <span>{{ $formatPrice($price->discount_price ?? $price->price) }} · {{ $price->serving_name }}</span>
                                         @endif
                                         <span>{{ $foodItem->servingOptions->count() }} serving {{ \Illuminate\Support\Str::plural('option', $foodItem->servingOptions->count()) }}</span>
                                         <span>{{ $foodItem->feature_values_count }} {{ \Illuminate\Support\Str::plural('feature', $foodItem->feature_values_count) }}</span>
@@ -102,11 +106,6 @@
                                 <div class="menu-row-actions">
                                     <a href="{{ $menu->route('items.show', ['id' => $foodItem->id]) }}" class="menu-icon-btn" title="View details" aria-label="View {{ $foodItem->name }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></a>
                                     <a href="{{ $menu->route('items.edit', ['id' => $foodItem->id]) }}" class="menu-icon-btn" title="Edit" aria-label="Edit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
-                                    <form method="POST" action="{{ $menu->route('items.destroy', ['id' => $foodItem->id]) }}" data-confirm-tone="danger" data-confirm-button="Delete" data-confirm="Delete “{{ $foodItem->name }}”? This cannot be undone.">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="menu-icon-btn is-danger" title="Delete" aria-label="Delete"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>
-                                    </form>
                                 </div>
                             </article>
                         @endforeach

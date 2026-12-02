@@ -20,6 +20,33 @@ use Modules\Restaurant\Http\Controllers\Api\WorkingHoursApiController;
 |--------------------------------------------------------------------------
 */
 Route::prefix('api/restaurant')->name('api.restaurant.')->group(function () {
+    Route::prefix('notifications')->name('notifications.')
+        ->middleware([\Modules\Restaurant\Http\Middleware\RestaurantNotificationApiResponse::class,
+            \Modules\Restaurant\Http\Middleware\OnboardingApiSession::class, 'auth:admin,sanctum'])
+        ->controller(\Modules\Restaurant\Http\Controllers\Api\RestaurantNotificationController::class)
+        ->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('unread-count', 'unreadCount')->name('unread-count');
+            Route::post('mark-all-as-read', 'markAllAsRead')->name('mark-all-as-read');
+            Route::post('mark-all-as-unread', 'markAllAsUnread')->name('mark-all-as-unread');
+            Route::post('{id}/mark-as-read', 'markAsRead')->whereNumber('id')->name('mark-as-read');
+            Route::post('{id}/mark-as-unread', 'markAsUnread')->whereNumber('id')->name('mark-as-unread');
+        });
+
+    Route::prefix('payouts')->name('payouts.')
+        ->middleware([\Modules\Restaurant\Http\Middleware\RestaurantOrderApiResponse::class,
+            \Modules\Restaurant\Http\Middleware\OnboardingApiSession::class, 'auth:admin,sanctum'])
+        ->controller(\Modules\Restaurant\Http\Controllers\Api\RestaurantPayoutController::class)
+        ->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('export', 'export')->name('export');
+        });
+
+    Route::get('analytics', \Modules\Restaurant\Http\Controllers\Api\RestaurantAnalyticsController::class)
+        ->middleware([\Modules\Restaurant\Http\Middleware\RestaurantAnalyticsApiResponse::class,
+            \Modules\Restaurant\Http\Middleware\OnboardingApiSession::class, 'auth:admin,sanctum'])
+        ->name('analytics');
+
     Route::get('dietary-certificates/status', [\Modules\Restaurant\Http\Controllers\Api\DietaryCertificateStatusController::class, 'show'])
         ->middleware([\Modules\Restaurant\Http\Middleware\OnboardingApiSession::class, 'auth:admin,sanctum'])
         ->name('dietary-certificates.status');

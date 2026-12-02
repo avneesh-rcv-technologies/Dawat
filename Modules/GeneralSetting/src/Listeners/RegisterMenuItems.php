@@ -25,7 +25,7 @@ class RegisterMenuItems
             'route' => 'settings.index',
             'icon' => 'settings', // Settings
             'permission' => 'settings.index',
-            'position' => 99
+            'position' => 120
         ]);
     }
 }

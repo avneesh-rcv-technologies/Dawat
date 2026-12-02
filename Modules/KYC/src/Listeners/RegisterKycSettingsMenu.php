@@ -19,9 +19,9 @@ class RegisterKycSettingsMenu
             'title' => 'KYC',
             'description' => 'Manage KYC types, fields, and submissions',
             'icon' => 'verified_user',
-            'route' => '/admin/kyc/types',
+            'route' => route('admin.kyc.types.index'),
             'category_code' => 'general',
-            'permission' => 'admin.dashboard' // Using a generic admin permission to allow all admins to access
+            'permission' => 'admin.kyc.types.index'
         ]);
     }
 }

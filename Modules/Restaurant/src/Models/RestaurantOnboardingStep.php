@@ -2,6 +2,7 @@
 
 namespace Modules\Restaurant\Models;
 
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\Acl\Models\Admin;
@@ -21,6 +22,7 @@ class RestaurantOnboardingStep extends Model
     ];
 
     protected $casts = [
+        'rejection_reason' => DecodedText::class,
         'submitted_at' => 'datetime',
         'reviewed_at' => 'datetime',
     ];
@@ -40,4 +42,5 @@ class RestaurantOnboardingStep extends Model
     {
         return $this->belongsTo(Admin::class, 'reviewed_by');
     }
+
 }

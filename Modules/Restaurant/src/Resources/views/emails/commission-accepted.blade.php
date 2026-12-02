@@ -49,12 +49,12 @@
                             <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="#ff6210" style="background-color:#ff6210;border-radius:28px;mso-padding-alt:15px 28px;"><a href="{{ $loginUrl }}" style="display:inline-block;padding:15px 28px;color:#ffffff;font-size:14px;line-height:20px;font-weight:bold;text-decoration:none;border-radius:28px;">View onboarding status &nbsp;&#8594;</a></td></tr></table>
                         </td></tr>
                         <tr><td style="padding:20px 28px 0;font-size:13px;line-height:23px;color:#bdbdbd;">If the button does not work, copy and paste this link into your browser:<br><a href="{{ $loginUrl }}" style="color:#ff9a66;text-decoration:underline;word-break:break-all;overflow-wrap:anywhere;">{{ $loginUrl }}</a></td></tr>
-                        <tr><td style="padding:20px 28px 0;font-size:13px;line-height:23px;color:#bdbdbd;">If you need help with your account, please <a href="{{ $supportUrl }}" style="color:#ff9a66;text-decoration:underline;">contact support</a>.</td></tr>
                         <tr><td style="padding:30px 28px 32px;font-size:14px;line-height:24px;color:#aaaaaa;">See you at the table,<br><strong style="color:#ffffff;font-weight:bold;">The Dawat Team</strong></td></tr>
                     </table>
                 </td></tr>
                 <tr><td align="center" style="padding:28px 16px 0;font-family:Georgia,'Times New Roman',serif;font-size:20px;line-height:28px;color:#d6d6d6;">Good food brings people together.</td></tr>
                 <tr><td align="center" style="padding:12px 16px 0;font-size:12px;line-height:21px;color:#8f8f8f;">You received this email because you accepted the platform commission for your restaurant on Dawat.</td></tr>
+                @include('emailnotification::emails.partials.support-footer')
                 <tr><td align="center" style="padding:12px 16px 0;font-size:11px;line-height:20px;color:#777777;">&copy; {{ $currentYear }} Dawat. All rights reserved.</td></tr>
             </table>
         </td></tr>

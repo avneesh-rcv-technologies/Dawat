@@ -160,9 +160,9 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
                             </svg>
-                            <input id="gi-phone" name="phone" type="tel" class="input-field @error('phone') input-error @enderror"
+                            <input id="gi-phone" name="phone" type="tel" pattern="{{ \Modules\Core\Rules\PhoneNumber::HTML_PATTERN }}" title="Enter a phone number with exactly 10 digits." class="input-field @error('phone') input-error @enderror"
                                 value="{{ old('phone', $restaurant->phone ?? '') }}"
-                                placeholder="+1 (555) 123-4567">
+                                placeholder="555-123-4567">
                         </div>
                         @error('phone')<p class="error-message">{{ $message }}</p>@enderror
                     </div>
@@ -194,7 +194,7 @@
                     {{-- @if($showPasswordField ?? true)
                         <div class="form-group span-all">
                             <label for="gi-password" class="form-label">Password @unless($restaurantId)<span class="req">*</span>@endunless</label>
-                            <input id="gi-password" type="password" name="password" autocomplete="new-password"
+                            <input id="gi-password" type="password" name="password" minlength="{{ \App\Rules\StrongPassword::MIN_LENGTH }}" maxlength="{{ \App\Rules\StrongPassword::MAX_LENGTH }}" pattern="{{ \App\Rules\StrongPassword::HTML_PATTERN }}" title="{{ \App\Rules\StrongPassword::DESCRIPTION }}" autocomplete="new-password"
                                 class="input-field @error('password') input-error @enderror"
                                 placeholder="{{ $restaurantId ? 'Leave blank to keep current password' : 'Enter a secure password' }}">
                             @error('password')<p class="error-message">{{ $message }}</p>@enderror

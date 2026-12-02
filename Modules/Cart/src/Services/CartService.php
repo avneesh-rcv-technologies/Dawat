@@ -823,6 +823,7 @@ class CartService
     {
 
         return [
+            'allergen_summary' => app(\Modules\FoodManagements\Services\AllergenNotice::class)->cartSummary($cart->items),
             'id' => $cart->id,
             'restaurant_id' => $cart->cartable_id, // For backward compatibility
             'delivery_address_id' => $cart->delivery_address_id,
@@ -863,6 +864,7 @@ class CartService
         $itemImage = $item ? fn_get_image('food_image', $item->id) : null;
 
         $formattedItem = [
+            ...app(\Modules\FoodManagements\Services\AllergenNotice::class)->forItem($cartItem->item instanceof FoodItem ? $cartItem->item : null),
             'id' => $cartItem->id,
             'item_id' => $cartItem->item_id, // Clean naming: item_id instead of food_item_id
             'item' => $item ? [

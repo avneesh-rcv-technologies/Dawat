@@ -2,7 +2,7 @@
 
 namespace Modules\FoodManagements\Models;
 
-use Illuminate\Database\Eloquent\Casts\Attribute;
+use Modules\Core\Casts\DecodedText;
 use Illuminate\Database\Eloquent\Model;
 
 class FoodFeatureValue extends Model
@@ -21,6 +21,7 @@ class FoodFeatureValue extends Model
     ];
 
     protected $casts = [
+        'value' => DecodedText::class,
         'value_int' => 'decimal:2',
     ];
 
@@ -39,10 +40,4 @@ class FoodFeatureValue extends Model
         return $this->belongsTo(FoodFeatureVariant::class, 'variant_id');
     }
 
-    protected function value(): Attribute
-    {
-        return Attribute::make(
-            get: fn($value) => decode_html_entities($value)
-        );
-    }
 }
